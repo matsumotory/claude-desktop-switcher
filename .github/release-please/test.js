@@ -173,6 +173,19 @@ test('説明文のBEGIN_COMMIT_OVERRIDEは、コミットの数によらず1回�
     body: 'BEGIN_COMMIT_OVERRIDE\nfix(core): 直す\n\nfeat(cli): 足す\nEND_COMMIT_OVERRIDE',
   });
   assert.deepEqual(await repo.next(), {version: '0.26.0', entries: ['**cli:** 足す', '**core:** 直す']});
+  assert.match(repo.infos[0], /#2 \(説明文の上書き\)/);
+});
+
+test('BEGIN_COMMIT_OVERRIDEは、行の全体がその語で、ENDもあるときだけ効く', async () => {
+  for (const body of [
+    '`BEGIN_COMMIT_OVERRIDE` と `END_COMMIT_OVERRIDE` の間の行を読む仕組みを直す',
+    'BEGIN_COMMIT_OVERRIDE\nfeat(core)!: ENDが無い',
+    '依存の更新の説明: BEGIN_COMMIT_OVERRIDE\nfeat!: 別のリポジトリの変更\nEND_COMMIT_OVERRIDE',
+  ]) {
+    const repo = new FakeRepository();
+    repo.merge('fix(core): 直す', [], {body});
+    assert.deepEqual(await repo.next(), {version: '0.25.1', entries: ['**core:** 直す ([#2])']}, body);
+  }
 });
 
 test('ほかのPRがコミットごと引き継いだPRも、1件として載る', async () => {

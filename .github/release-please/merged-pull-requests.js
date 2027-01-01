@@ -17,10 +17,20 @@ const TYPES = [
   'feat', 'fix', 'perf', 'revert', 'docs', 'style', 'refactor', 'test', 'build', 'ci', 'chore',
 ];
 
-// PRのタイトルを、CHANGELOGの項目として読む。読めないときは、理由をproblemに入れる。
-// 説明文にBEGIN_COMMIT_OVERRIDEの行があれば、release-pleaseは、その中をタイトルの代わりに読む
+// 説明文のBEGIN_COMMIT_OVERRIDEの行とEND_COMMIT_OVERRIDEの行の間を返す。release-pleaseは、行の途中に
+// この語があるだけでも、ENDが無くても読む。この語を説明しただけの文で版が変わらないように、行の全体が
+// この語で、両方がそろったときだけ使う
+function overrideBlock(body) {
+  const lines = (body ?? '').split(/\r?\n/).map(line => line.trim());
+  const begin = lines.indexOf('BEGIN_COMMIT_OVERRIDE');
+  const end = lines.indexOf('END_COMMIT_OVERRIDE', begin + 1);
+  return begin === -1 || end === -1 ? null : lines.slice(begin, end + 1).join('\n');
+}
+
+// PRのタイトルか、説明文の上書きの中を、CHANGELOGの項目として読む。読めないときは、理由をproblemに入れる
 function readPullRequest({number, title, body, sha = ''}) {
   const suffix = `(#${number})`;
+  const override = overrideBlock(body);
   const unread = [];
   const logger = {
     error() {}, warn() {}, info() {}, trace() {},
@@ -30,14 +40,14 @@ function readPullRequest({number, title, body, sha = ''}) {
     sha,
     message: title.includes(suffix) ? title : `${title} ${suffix}`,
     files: [],
-    pullRequest: {number, title, body: body ?? '', labels: [], files: []},
+    pullRequest: {number, title, body: override ?? '', labels: [], files: []},
   }], logger);
   const unknown = entries.filter(entry => !TYPES.includes(entry.type)).map(entry => entry.type);
   let problem = null;
   const empty = entries.some(entry => entry.bareMessage.replace(suffix, '').trim() === '');
   if (entries.length === 0 || unread.length > 0 || empty) problem = '「型(scope): 要約」の形で読めない';
   else if (unknown.length > 0) problem = `型の一覧に無い型を使っている: ${unknown.join(', ')}`;
-  return {entries, problem};
+  return {entries, problem, overridden: override !== null};
 }
 
 // branchの先頭から、最初の親だけをたどって、untilの手前までのコミットを返す
@@ -133,9 +143,9 @@ class MergedPullRequests extends ManifestPlugin {
     }
     const result = [];
     for (const pr of pullRequests) {
-      const {entries, problem} = readPullRequest({...pr, sha: pr.merge_commit_sha});
+      const {entries, problem, overridden} = readPullRequest({...pr, sha: pr.merge_commit_sha});
       if (problem) problems.push(`#${pr.number} ${problem}: ${pr.title}`);
-      else this.logger.info(`読んだPR: ${entries.map(entry => entry.message).join(' / ')}`);
+      else this.logger.info(`読んだPR: #${pr.number}${overridden ? ' (説明文の上書き)' : ''} ${entries.map(entry => entry.message).join(' / ')}`);
       result.push(...entries);
     }
     if (problems.length > 0) {
