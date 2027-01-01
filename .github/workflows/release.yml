@@ -40,12 +40,16 @@ jobs:
         env:
           RELEASE_PLEASE_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
 
+  # The jobs below run whenever a release was created, even when the job above
+  # failed afterwards (while creating the next release PR). A rerun does not report
+  # release_created again, so skipping them would leave the release without assets.
+
   # Attach the signed + notarized csw CLI binary to the release, in the same run so
   # it works under GITHUB_TOKEN (a release-event trigger would not fire). Reusable
   # workflow is also workflow_dispatch-able to back-fill an existing tag.
   publish-csw:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created }}
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created }}
     uses: ./.github/workflows/csw-cli.yml
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
@@ -53,7 +57,7 @@ jobs:
 
   build-mac-dmg:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created }}
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,7 +131,7 @@ jobs:
   # dependency graph; kept independent so a failure never blocks the DMG.
   sbom:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created }}
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
