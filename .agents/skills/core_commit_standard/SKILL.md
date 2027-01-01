@@ -32,7 +32,7 @@ Must be one of the following:
 
 ### 1.1 リリースへの影響(release-please・超重要)
 
-このリポジトリは release-please で版を管理する。**`fix:` / `feat:` / 破壊的変更(`!` または `BREAKING CHANGE`)のいずれかが `main` に入ったときだけ**リリース PR が起票され、マージすると署名・公証つき DMG をビルドして GitHub Release を切る。`docs:` / `chore:` / `style:` / `refactor:` / `perf:` / `test:` / `ci:` は版を上げず、リリース PR を作らない。
+このリポジトリは release-please で版を管理する。**`fix:` / `feat:` / `perf:` / `revert:` / 破壊的変更(`!` または `BREAKING CHANGE`)のいずれかが `main` に入ったときだけ**リリース PR が起票され、マージすると署名・公証つき DMG をビルドして GitHub Release を切る。`docs:` / `chore:` / `style:` / `refactor:` / `test:` / `ci:` は版を上げず、リリース PR を作らない。
 
 判断基準は「**出荷するアプリ本体(`crates/`)を変えるか**」であって、概念的に bug fix かどうかではない:
 
