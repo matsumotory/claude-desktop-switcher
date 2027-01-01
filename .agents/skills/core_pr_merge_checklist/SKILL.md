@@ -181,7 +181,7 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
 1. `git fetch origin release-please--branches--main`
 2. worktreeを切り、releaseブランチ (`release-please--branches--main`) に `git merge origin/main --no-edit` でmainを取り込み、対象版の英語ファイルを追加してpushする。release-pleaseは、リリースPRの本文が変わらないとブランチを更新しないので、後から `docs` のPRが入ると、ブランチがmainより遅れる。遅れたままマージすると、リリースの前の確認で止まる。下の「リリースノートの日英併記」の形式を守り、manifestとCHANGELOGの版に合わせる。この実ユーザーのpushで必須チェックも発火する。
    (CI ワークフローは `on: pull_request` で paths フィルタが無いため、実ユーザーの push が `synchronize` で必須チェックを発火させる。取りこぼした CHANGELOG エントリがあればこの commit で追記してもよい。)
-3. `gh pr checks <PR番号>` で 4 チェックが全 green・`mergeStateStatus` が `CLEAN` になるのを待つ。
+3. `gh pr checks <PR番号>` の**全部**が green・`mergeStateStatus` が `CLEAN` になるのを待つ。ブランチの保護が求める検査だけが通ってもマージできるが、ほかの検査が途中か失敗のままだと、リリースの前の確認で止まる。
 4. マージの直前に、ブランチがmainを含むことを `git fetch origin && git merge-base --is-ancestor origin/main origin/release-please--branches--main` で確かめる。失敗したら2に戻る。続けて `gh pr merge <PR番号> --merge` でマージする (**`--admin` なし**)。
 5. マージ後の後始末 (worktree/branch 撤去、primary で `git pull origin main`)。
 
