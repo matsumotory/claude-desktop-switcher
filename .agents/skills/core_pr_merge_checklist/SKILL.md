@@ -116,7 +116,7 @@ PR の diff を端から端まで確認
 ## マージ実行手順 (自律)
 
 > [!IMPORTANT]
-> **CI が green になったら、確認を取らず自律的にマージする** (ユーザー standing rule)。意味のない確認で止まらない。
+> **CI が green になったら、確認を取らず自律的にマージする**。条件を先に決めてあるので、マージのたびに確認しない。
 > マージコミット (`--merge`) でマージし、squashとrebaseは使わない。squashはブランチのコミットを1つにつぶすので、途中の変更の理由、直した順番、試して採らなかった方法が、mainの `git log` から辿れなくなる。PRごとに1件で読むときは `git log --first-parent`、PRの全体を戻すときは `git revert -m 1 <マージコミット>` を使う。
 
 1. worktree で head ブランチを checkout する
@@ -175,7 +175,7 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
 
 ### 正しい手順 (`--admin` を使わない)
 
-`main` の branch protection は `enforce_admins:false` なので `--admin` で押し込むことは可能だが、**使わない** (standing rule、auto モードの classifier もブロックする)。代わりに必須チェックを実際に走らせてから通常マージする:
+`main` の branch protection は `enforce_admins:false` なので `--admin` で押し込むことは可能だが、**使わない**。必須の検査を通さずにリリースすることになる。代わりに必須チェックを実際に走らせてから通常マージする:
 
 1. `git fetch origin release-please--branches--main`
 2. worktreeを切り、releaseブランチ (`release-please--branches--main`) に対象版の英語ファイルを追加してpushする。下の「リリースノートの日英併記」の形式を守り、manifestとCHANGELOGの版に合わせる。この実ユーザーのpushで必須チェックも発火する。
@@ -205,7 +205,7 @@ GitHub Release本文は利用者が読むため、日本語の変更内容・英
 - [ ] `Verify release notes`は人やPATによる公開・編集時の追加ガードとして残す。GITHUB_TOKENによる編集で発火しなくても、本文を更新するジョブ自身が空でない英語節と書き戻した本文の一致を必須にする。
 - **tauri-actionにtagNameを戻さない。** 既存リリース本文を空で上書きした過去の原因である。ビルドとアセット添付を本文更新から分離し、本文は最後に書く。
 
-版とCHANGELOGをPRのタイトルから作る仕組みは、末尾の「版とCHANGELOGの作り方」節を参照。自律マージの背景は個人メモリ `autonomous-merge-after-ci` も参照。
+版とCHANGELOGをPRのタイトルから作る仕組みは、末尾の「版とCHANGELOGの作り方」節を参照。
 
 
 ## 追記: 自律マージ・release-please・CI 課金
