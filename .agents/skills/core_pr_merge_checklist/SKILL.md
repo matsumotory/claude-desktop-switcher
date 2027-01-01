@@ -185,6 +185,22 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
 4. `gh pr merge <PR番号> --merge` (**`--admin` なし**)。
 5. マージ後の後始末 (worktree/branch 撤去、primary で `git pull origin main`)。
 
+### リリースの前に検査の結果を確かめる仕組み
+
+`release.yml` は、タグを付ける前に、`.github/release-please/checked-release.js` で検査の結果を確かめる。mainに入っていることは、検査した証拠にしない。次のどちらかを満たさなければ、リリースもリリースPRも作らずに失敗する。
+
+- リリースPRのheadの検査が全部合格していて、リリースするコミットと中身 (tree) が同じである。通常の手順では、こちらを満たす
+- リリースするコミット自身で、要る検査 (`REQUIRED_CHECKS`) が全部合格している
+
+リリースPRの検査の後に、ほかのPRがmainに入ると、1つ目を満たさない。その中身を、次の手順で検査してから流し直す。
+
+1. リリースPRのマージコミットに、検査のためのブランチを作る: `git push origin <マージコミット>:refs/heads/check-release-X.Y.Z`
+2. 検査を流す: `for w in test lint build deny test-release-notes; do gh workflow run "$w.yml" --ref check-release-X.Y.Z; done`
+   (gitleaksは、mainへのpushで、このコミットに流れている)
+3. 全部合格したら、失敗した `Release Please` のrunを `gh run rerun <id>` で流し直し、検査のためのブランチを消す
+
+検査に落ちたら、そのリリースを取りやめる。リリースPRのマージを `git revert -m 1 <マージコミット>` で戻すPRと、不具合を直すPRをmainに入れ、リリースPRから `autorelease: pending` のラベルを外す。次の実行が、同じ変更と直しを入れたリリースPRを作り直す。
+
 ### マージ後のリリースビルド監視
 
 マージすると `Release Please` (`release.yml`, `on: push main`) が走り、`release-please` ジョブが tag `vX.Y.Z` と GitHub Release を作成し、続けて `build-mac-dmg` (署名・公証つき universal DMG) と `publish-csw` (署名・公証つき `csw` バイナリ添付) が走る。
