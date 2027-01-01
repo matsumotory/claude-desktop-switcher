@@ -5,7 +5,15 @@
 # non-blocking reminder so the Skill-First Gate and cross-surface propagation are
 # consulted every time — not skipped as a "small change" and fixed only after the
 # user points it out. Fires only for the surfaces below; other edits pass silently.
-f="${CLAUDE_TOOL_INPUT_FILE_PATH:-}"
+#
+# Claude Code passes the tool call as JSON on stdin. An input that cannot be read ends
+# with exit code 1, which shows the message to the user and lets the edit continue.
+# Ending silently would hide that the reminder no longer works.
+# Tested by .github/scripts/test_skill_first_reminder.py.
+if ! f="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["tool_input"]["file_path"])' 2>/dev/null)"; then
+  echo "skill-first-reminder: could not read tool_input.file_path from the JSON on stdin" >&2
+  exit 1
+fi
 case "$f" in
   *website/*|*/docs/*|*README*|*/crates/desktop/ui/*|*.html|*.css|*.md) ;;
   *) exit 0 ;;
