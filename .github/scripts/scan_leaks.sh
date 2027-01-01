@@ -28,6 +28,10 @@ if [ "${count}" -eq 0 ]; then
   exit 1
 fi
 echo "Scanning ${count} commit(s) in ${range}"
+# A file marked -diff or binary in .gitattributes has no text in git log, and gitleaks
+# would skip it. Read the attributes from the empty tree, so that none applies.
+GIT_ATTR_SOURCE="$(git hash-object -t tree /dev/null)"
+export GIT_ATTR_SOURCE
 # Exit code 2: a secret was found. Exit code 1: git or gitleaks failed.
 gitleaks git --no-banner --redact --verbose --exit-code 2 \
   --log-opts="--diff-merges=first-parent ${range}"

@@ -75,6 +75,12 @@ class ScanLeaksTest(unittest.TestCase):
         self.assertEqual(len(self.git("log", "-1", "--format=%P").split()), 2)
         self.assertEqual(self.scan(before).returncode, 2)
 
+    def test_gitattributes_cannot_hide_a_file(self):
+        for attribute in ("-diff", "binary"):
+            before = self.commit(f"mark {attribute}", f"*.lock {attribute}\n", ".gitattributes")
+            self.commit("lock", f"{attribute} token = {self.secret}\n", "deps.lock")
+            self.assertEqual(self.scan(before).returncode, 2, attribute)
+
     def test_commits_before_the_range_are_not_scanned_again(self):
         self.merge_branch_with_removed_secret()
         before = self.git("rev-parse", "HEAD")
