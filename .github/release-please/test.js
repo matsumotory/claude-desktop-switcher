@@ -388,3 +388,13 @@ test('コマンドとして動かして失敗したら、終了コードが1に�
   assert.equal(result.status, 1);
   assert.match(result.stderr, /RELEASE_PLEASE_TOKENが無い/);
 });
+
+test('コマンドとして動かすと、最初の行で、ログの行を命令として読むのを止める', () => {
+  const first = () => spawnSync(process.execPath, [path.join(__dirname, 'run.js')], {
+    env: {PATH: process.env.PATH, GITHUB_REPOSITORY: 'o/r'}, encoding: 'utf8',
+  }).stdout.split('\n')[0];
+  const line = first();
+  assert.match(line, /^::stop-commands::[0-9a-f-]{36}$/);
+  // 決まった値だと、タイトルに書いて戻せる
+  assert.notEqual(line, first());
+});
