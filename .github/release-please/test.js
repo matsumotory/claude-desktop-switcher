@@ -72,8 +72,18 @@ class FakeRepository {
       for (let i = 0; i < list.length; i += repo.pageSize) yield {data: list.slice(i, i + repo.pageSize)};
     }
     const listCommits = () => pages(repo.commits);
-    const list = ({base}) => pages(repo.pulls.filter(pr => pr.base.ref === base)
-      .sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)));
+    // 引数の既定は、GitHubのAPIと同じ (開いているPRを、作った順の新しい側から)
+    const list = async function* ({base, state = 'open', sort = 'created', direction = 'desc'}) {
+      const key = pr => (sort === 'updated' ? pr.updated_at : String(pr.number).padStart(6, '0'));
+      for (let page = 0; page === 0 || page * repo.pageSize < repo.pulls.length; page++) {
+        // ページごとに、その時点の並びから切り出す
+        const sorted = repo.pulls
+          .filter(pr => pr.base.ref === base && (state === 'all' || (pr.state ?? 'closed') === state))
+          .sort((a, b) => (key(a) < key(b) ? 1 : -1) * (direction === 'desc' ? 1 : -1));
+        yield {data: sorted.slice(page * repo.pageSize, (page + 1) * repo.pageSize)};
+        repo.afterPage?.(page);
+      }
+    };
     const octokit = {repos: {listCommits}, pulls: {list}, paginate: {iterator: (call, options) => call(options)}};
     return {
       repository: {owner: 'o', repo: 'r', defaultBranch: 'main'},
@@ -198,6 +208,39 @@ test('コミットとPRの一覧が何ページあっても、全部読む', asy
   const {version, entries} = await repo.next();
   assert.equal(version, '0.26.0');
   assert.equal(entries.length, 7);
+});
+
+test('前のリリースのPRに後からコメントが付いても、その後のPRを全部読む', async () => {
+  const repo = new FakeRepository();
+  repo.pageSize = 2;
+  for (let i = 1; i <= 5; i++) repo.merge(i === 1 ? 'feat: いちばん古い機能' : `fix: 直し${i}`);
+  repo.release.updated_at = repo.tick();
+  const {version, entries} = await repo.next();
+  assert.equal(version, '0.26.0');
+  assert.equal(entries.length, 5);
+});
+
+test('一覧を読む間に更新されたPRも、落とさず、二重にも載せない', async () => {
+  const repo = new FakeRepository();
+  repo.pageSize = 2;
+  const oldest = repo.merge('feat: いちばん古い機能');
+  for (let i = 2; i <= 5; i++) repo.merge(`fix: 直し${i}`);
+  let done = false;
+  repo.afterPage = () => {
+    if (!done) oldest.updated_at = repo.tick();
+    done = true;
+  };
+  const {version, entries} = await repo.next();
+  assert.equal(version, '0.26.0');
+  assert.equal(entries.length, 5);
+});
+
+test('一覧が読むたびに変わり続けたら止まる', async () => {
+  const repo = new FakeRepository();
+  repo.pageSize = 2;
+  const prs = [1, 2, 3, 4].map(i => repo.merge(`fix: 直し${i}`));
+  repo.afterPage = () => { prs[0].updated_at = repo.tick(); };
+  await assert.rejects(repo.next(), /読む間に変わり続けた/);
 });
 
 test('マージコミットのPRが一覧に無ければ、版を決めずに止まる', async () => {

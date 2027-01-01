@@ -63,22 +63,35 @@ async function firstParentCommits(octokit, repository, branch, until) {
 // 前のリリースのPRと、その後にマージしたPRを返す。更新の新しい順に読み、前のリリースより
 // 前に更新が止まったPRまで来たら終える。マージは更新なので、後からマージしたPRは必ず先に出る
 async function mergedSince(octokit, repository, branch, releaseSha) {
-  const merged = [];
-  let release;
-  const pages = octokit.paginate.iterator(octokit.pulls.list, {
+  const options = {
     ...repository, base: branch, state: 'closed', sort: 'updated', direction: 'desc', per_page: 100,
-  });
-  for await (const {data} of pages) {
-    for (const pr of data) {
-      if (!pr.merged_at) continue;
-      merged.push(pr);
-      if (pr.merge_commit_sha === releaseSha) release = pr;
+  };
+  const state = list => JSON.stringify(list.map(pr => [pr.number, pr.updated_at]));
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const merged = new Map();
+    let release;
+    let first;
+    let count = 0;
+    for await (const {data} of octokit.paginate.iterator(octokit.pulls.list, options)) {
+      first ??= state(data);
+      count++;
+      for (const pr of data) {
+        if (!pr.merged_at) continue;
+        merged.set(pr.number, pr);
+        if (pr.merge_commit_sha === releaseSha) release = pr;
+      }
+      const last = data.at(-1);
+      if (release && last && last.updated_at < release.merged_at) break;
     }
-    const last = data.at(-1);
-    if (release && last && last.updated_at < release.merged_at) break;
+    // 読む間に更新されたPRは1ページ目へ移り、後のページでは見つからない。1ページ目が変わっていたら読み直す
+    if (count > 1) {
+      const again = await octokit.paginate.iterator(octokit.pulls.list, options)[Symbol.asyncIterator]().next();
+      if (state(again.value.data) !== first) continue;
+    }
+    if (!release) throw new Error(`${PLUGIN_NAME}: 前のリリース ${releaseSha.slice(0, 7)} のPRが見つからない`);
+    return {release, merged: [...merged.values()]};
   }
-  if (!release) throw new Error(`${PLUGIN_NAME}: 前のリリース ${releaseSha.slice(0, 7)} のPRが見つからない`);
-  return {release, merged};
+  throw new Error(`${PLUGIN_NAME}: PRの一覧が、読む間に変わり続けた`);
 }
 
 class MergedPullRequests extends ManifestPlugin {
