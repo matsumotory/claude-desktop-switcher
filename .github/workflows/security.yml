@@ -5,9 +5,16 @@ on:
     branches:
       - main
   pull_request:
+    # "edited" covers a change of the base branch, which changes the commits to scan.
+    types: [opened, synchronize, reopened, edited]
 
+permissions:
+  contents: read
+
+# A newer commit replaces the scan of a PR, which starts again from the base branch.
+# Every push to main has its own range, so each one must finish: give it its own group.
 concurrency:
-  group: security-${{ github.ref }}
+  group: security-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -18,8 +25,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+      - name: Install gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/gitleaks.tar.gz"
+          curl -fsSL --retry 3 -o "${archive}" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  ${archive}" | sha256sum --check --strict
+          mkdir -p "${RUNNER_TEMP}/bin"
+          tar -xzf "${archive}" -C "${RUNNER_TEMP}/bin" gitleaks
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+
+      - name: Test that secrets inside merged branches are found
+        run: python3 .github/scripts/test_scan_leaks.py
+
+      # pull_request checks out the merge of the PR into its base.
+      - name: Scan every new commit
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash .github/scripts/scan_leaks.sh "${BEFORE}" HEAD
