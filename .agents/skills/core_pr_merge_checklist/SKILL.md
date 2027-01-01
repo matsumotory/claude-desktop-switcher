@@ -125,12 +125,8 @@ PR の diff を端から端まで確認
 4. `git push`
 5. CI が全ジョブ green になるまで待つ (`gh pr checks <num>` を監視。green を待たずにマージしない)
 6. PRのタイトルの型が、PRの全体で利用者に届く変更と合っているかを確かめる。版とCHANGELOGは、このタイトルだけから作る (`core_commit_standard` の1.1と1.2)
-7. PRのタイトルと説明文を、マージコミットの件名と本文にしてマージする
-
-   ```bash
-   gh pr view <PR番号> --json body --jq .body | gh pr merge <PR番号> --merge --subject "<PRのタイトル> (#<PR番号>)" --body-file -
-   ```
-
+7. `gh pr merge <PR番号> --merge` でマージする。マージコミットの件名と本文は、リポジトリの設定で、PRのタイトルと説明文になる
+   - **`--subject` と `--body` は渡さない。** タイトルをコマンドに書き写すと、タイトルの中のバッククォートや `$(...)` を、マージする人のシェルが実行する
    - **`--admin` / `--no-verify` は使わない** (保護・検証をバイパスしない)
    - **`--delete-branch` は付けない**
 8. マージ後、primary checkout で `git pull origin main` してローカル main を同期する
@@ -185,7 +181,7 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
 2. worktreeを切り、releaseブランチ (`release-please--branches--main`) に対象版の英語ファイルを追加してpushする。下の「リリースノートの日英併記」の形式を守り、manifestとCHANGELOGの版に合わせる。この実ユーザーのpushで必須チェックも発火する。
    (CI ワークフローは `on: pull_request` で paths フィルタが無いため、実ユーザーの push が `synchronize` で必須チェックを発火させる。取りこぼした CHANGELOG エントリがあればこの commit で追記してもよい。)
 3. `gh pr checks <PR番号>` で 4 チェックが全 green・`mergeStateStatus` が `CLEAN` になるのを待つ。
-4. `gh pr merge <PR番号> --merge` (**`--admin` なし**、`--subject "chore(main): release X.Y.Z (#<PR番号>)"` でメッセージを明示)。
+4. `gh pr merge <PR番号> --merge` (**`--admin` なし**)。
 5. マージ後の後始末 (worktree/branch 撤去、primary で `git pull origin main`)。
 
 ### マージ後のリリースビルド監視

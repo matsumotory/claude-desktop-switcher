@@ -64,7 +64,7 @@ related_issues: []         # 関連 Issue 番号（任意）
 - 「ドラフトだから commit しない」運用はしない。worktree ローカルにのみ置くと worktree 削除で消失し、別セッション・別 PC・別エージェントから参照不能になる。
 - **plan の commit は必ず実装と同じ feature branch に含め、PR で main にマージする。** PR の diff に plan が含まれることで、人間 + Claude のレビュアーが「なぜこの変更が入ったのか」を追える。
 - **main 直接 push は禁止**（branch protection で物理強制）。`status: in-progress → completed` の事後追記・誤字修正・リンク切れ修正など、軽微な変更も含めて plan へのすべての変更は PR 経由。本スキル自体の更新も同様に PR 経由。
-- plan 単体の軽微 PR でも CI green を待ってマージする。`gh pr merge --merge` のみ (件名と本文の渡し方は `core_pr_merge_checklist`)。`--admin` / `--no-verify` で CI をスキップして例外を作らない。待ち時間が惜しければ軽微更新を実装 PR にまとめる。
+- plan 単体の軽微 PR でも CI green を待ってマージする。`gh pr merge --merge` のみ (手順は `core_pr_merge_checklist`)。`--admin` / `--no-verify` で CI をスキップして例外を作らない。待ち時間が惜しければ軽微更新を実装 PR にまとめる。
 
 ## Plan の必須セクション
 
