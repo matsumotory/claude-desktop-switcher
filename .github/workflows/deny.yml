@@ -5,6 +5,8 @@ name: Deny
 # the macOS dependency graph must never contain an HTTP/WebSocket client crate.
 on:
   pull_request:
+  # By hand: check a commit that is already on main before it is released.
+  workflow_dispatch:
 
 concurrency:
   group: deny-${{ github.ref }}
