@@ -81,6 +81,15 @@ class ScanLeaksTest(unittest.TestCase):
             self.commit("lock", f"{attribute} token = {self.secret}\n", "deps.lock")
             self.assertEqual(self.scan(before).returncode, 2, attribute)
 
+    def test_merging_main_does_not_report_its_commits_again(self):
+        self.git("checkout", "-q", "-b", "topic")
+        self.commit("topic", "topic\n", "topic.txt")
+        self.git("checkout", "-q", "main")
+        before = self.commit("main", f"token = {self.secret}\n", "config.txt")
+        self.git("checkout", "-q", "topic")
+        self.git("merge", "-q", "--no-edit", "main")
+        self.assertEqual(self.scan(before).returncode, 0)
+
     def test_commits_before_the_range_are_not_scanned_again(self):
         self.merge_branch_with_removed_secret()
         before = self.git("rev-parse", "HEAD")

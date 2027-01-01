@@ -6,9 +6,10 @@
 # commits on main that range holds nothing but the skipped merge commit, so a push
 # was reported clean without reading a single commit of the PR.
 #
-# --diff-merges=first-parent also shows what a merge commit itself changed: git log
-# prints no diff for it by default, and a conflict resolution can add text that no
-# branch commit contains.
+# --remerge-diff also shows what a merge commit itself changed by hand: git log prints no
+# diff for it by default, and a conflict resolution can add text that no branch commit
+# contains. --diff-merges=first-parent would repeat every change of main in each PR that
+# merges main, under a new commit, so that an entry in .gitleaksignore would not match.
 set -euo pipefail
 
 before="$1"
@@ -34,4 +35,4 @@ GIT_ATTR_SOURCE="$(git hash-object -t tree /dev/null)"
 export GIT_ATTR_SOURCE
 # Exit code 2: a secret was found. Exit code 1: git or gitleaks failed.
 gitleaks git --no-banner --redact --verbose --exit-code 2 \
-  --log-opts="--diff-merges=first-parent ${range}"
+  --log-opts="--remerge-diff ${range}"
