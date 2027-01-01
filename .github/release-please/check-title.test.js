@@ -37,6 +37,15 @@ test('リリースのときに読めないタイトルは落ちる', () => {
   }
 });
 
+test('タイトルを含む行より前で、ログの行を命令として読むのを止める', () => {
+  for (const title of ['fix(core): 直す', 'だれでも書ける: 文字列']) {
+    const lines = check(title).output.split('\n');
+    const stop = lines.findIndex(line => /^::stop-commands::[0-9a-f-]{36}$/.test(line));
+    assert.notEqual(stop, -1);
+    assert.ok(lines.slice(0, stop).every(line => line === '::error::タイトルを、CHANGELOGの項目として読めない'));
+  }
+});
+
 test('説明文の上書きは、リリースのときと同じに、タイトルの代わりに読む', () => {
   const block = text => `BEGIN_COMMIT_OVERRIDE\n${text}\nEND_COMMIT_OVERRIDE`;
   assert.equal(check('不具合を直した', block('fix(core): 直す\n\nfeat(cli): 足す')).status, 0);

@@ -2,6 +2,7 @@
 // 読めないタイトルのPRがmainに入ると、run.jsが止まり、次のリリースPRを作れなくなる。
 const fs = require('node:fs');
 const {TYPES, readPullRequest} = require('./merged-pull-requests');
+const {stopWorkflowCommands} = require('./runner-log');
 
 // タイトルと説明文は、だれでも書ける。シェルを通さず、イベントのファイルから読む
 function checkTitle(eventPath) {
@@ -9,11 +10,13 @@ function checkTitle(eventPath) {
   const {entries, problem, overridden} = readPullRequest(pr);
   const source = overridden ? '説明文のBEGIN_COMMIT_OVERRIDEの中' : 'タイトル';
   if (problem) {
-    return {ok: false, lines: [
-      `::error::${source}を、CHANGELOGの項目として読めない: ${problem}`,
+    return {ok: false, annotation: `::error::${source}を、CHANGELOGの項目として読めない`, lines: [
+      `理由: ${problem}`,
       '「型(scope): 要約」の形で書く。例: fix(core): 環境の削除を拒否する',
       'Write the PR title as "type(scope): summary", for example "fix(core): reject deleting a running profile".',
       `型 / types: ${TYPES.join(', ')}`,
+      'タイトルを直すと、この検査は自動で流れる。流し直し (re-run) は、直す前のタイトルを読む。',
+      'Editing the title starts this check again. A re-run reads the title from before the edit.',
     ]};
   }
   return {ok: true, lines: [
@@ -25,7 +28,10 @@ function checkTitle(eventPath) {
 module.exports = {checkTitle};
 
 if (require.main === module) {
-  const {ok, lines} = checkTitle(process.env.GITHUB_EVENT_PATH);
+  const {ok, annotation, lines} = checkTitle(process.env.GITHUB_EVENT_PATH);
+  // 注釈だけを命令として出す。この後の行には、だれでも書ける文字列が入る
+  if (annotation) console.log(annotation);
+  stopWorkflowCommands();
   console.log(lines.join('\n'));
   if (!ok) process.exitCode = 1;
 }
