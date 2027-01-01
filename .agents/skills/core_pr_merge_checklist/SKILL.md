@@ -122,21 +122,10 @@ PR の diff を端から端まで確認
 1. worktree で head ブランチを checkout する
 2. `git merge origin/main --no-edit` で最新 main を取り込む
 3. マージ後の diff を再レビューし、**想定外の大量削除 / コンフリクト解決ミスが無いか**確認する
-4. 途中のコミットに、release-pleaseが読む型が混ざっていないかを確かめる。次のコマンドが何も出力しなければよい。出力があれば、末尾の「release-pleaseが読むコミット」節の対処に従う。pushした後は件名を直せないので、ブランチを最初にpushする前にも流す
-
-   ```bash
-   git log --no-merges --format='%h %s%n%b' origin/main..HEAD | grep -nE '^([0-9a-f]{7,} )?(feat|fix|perf|revert)(\(.*\))?!?:|^[0-9a-f]{7,} [^ ]+!:|^BREAKING CHANGE:|BREAKING-CHANGE:|^Release-As:'
-   ```
-
-5. `git push`
-6. CI が全ジョブ green になるまで待つ (`gh pr checks <num>` を監視。green を待たずにマージしない)
-7. PRの説明文を、release-pleaseが正しく読めるかを確かめる。読めないと、そのPRの変更がCHANGELOGとリリースPRから抜ける。型が `docs` のPRでも、説明文の行が別の変更として読まれることがあるので、全部のPRで流す。次のコマンドが行を出力したら、その行を書き直す。`BREAKING CHANGE:` の行は、破壊的変更の説明として書いたものなら残してよい。避ける書き方は、末尾の「release-pleaseが読むコミット」節に書いてある
-
-   ```bash
-   gh pr view <PR番号> --json body --jq .body | tr -d '\r' | grep -nE '^[^[:space:]()]+\([^()]*(\(|$)|^(feat|fix|perf|revert)(\(.*\))?!?:|^BREAKING CHANGE:|BREAKING-CHANGE:|^Release-As:'
-   ```
-
-8. PRのタイトルと説明文を、マージコミットの件名と本文にしてマージする
+4. `git push`
+5. CI が全ジョブ green になるまで待つ (`gh pr checks <num>` を監視。green を待たずにマージしない)
+6. PRのタイトルの型が、PRの全体で利用者に届く変更と合っているかを確かめる。版とCHANGELOGは、このタイトルだけから作る (`core_commit_standard` の1.1と1.2)
+7. PRのタイトルと説明文を、マージコミットの件名と本文にしてマージする
 
    ```bash
    gh pr view <PR番号> --json body --jq .body | gh pr merge <PR番号> --merge --subject "<PRのタイトル> (#<PR番号>)" --body-file -
@@ -144,8 +133,8 @@ PR の diff を端から端まで確認
 
    - **`--admin` / `--no-verify` は使わない** (保護・検証をバイパスしない)
    - **`--delete-branch` は付けない**
-9. マージ後、primary checkout で `git pull origin main` してローカル main を同期する
-10. 作業 worktree を `git worktree remove` で片付ける
+8. マージ後、primary checkout で `git pull origin main` してローカル main を同期する
+9. 作業 worktree を `git worktree remove` で片付ける
 
 ### 文言/コピー変更の自律マージゲート
 
@@ -220,48 +209,27 @@ GitHub Release本文は利用者が読むため、日本語の変更内容・英
 - [ ] `Verify release notes`は人やPATによる公開・編集時の追加ガードとして残す。GITHUB_TOKENによる編集で発火しなくても、本文を更新するジョブ自身が空でない英語節と書き戻した本文の一致を必須にする。
 - **tauri-actionにtagNameを戻さない。** 既存リリース本文を空で上書きした過去の原因である。ビルドとアセット添付を本文更新から分離し、本文は最後に書く。
 
-release-pleaseがコミットのメッセージを読むときの注意は、末尾の「release-pleaseが読むコミット」節を参照。自律マージの背景は個人メモリ `autonomous-merge-after-ci` も参照。
+版とCHANGELOGをPRのタイトルから作る仕組みは、末尾の「版とCHANGELOGの作り方」節を参照。自律マージの背景は個人メモリ `autonomous-merge-after-ci` も参照。
 
 
 ## 追記: 自律マージ・release-please・CI 課金
 
-このセクションは、上記の手順を運用する際に踏み外しやすい 2 点 (release-pleaseが読むコミットの書き方 / macOS CI の課金事故) を規則として補う。マージ実行そのものの手順は「マージ実行手順 (自律)」節、release PR の扱いは「リリース PR (release-please) のマージ」節を一次情報とする。
+このセクションは、上記の手順を運用する際に踏み外しやすい 2 点 (版とCHANGELOGの作り方 / macOS CI の課金事故) を規則として補う。マージ実行そのものの手順は「マージ実行手順 (自律)」節、release PR の扱いは「リリース PR (release-please) のマージ」節を一次情報とする。
 
-### release-pleaseが読むコミット
+### 版とCHANGELOGの作り方
 
-release-pleaseは、前のリリースのコミットより新しい `main` のコミットを全部読み、メッセージをConventional Commitsとして解釈して、版とCHANGELOGを決める。マージコミットも途中のコミットも、同じように読む。公式のREADMEはsquashを勧めているが、このリポジトリは途中のコミットを残すので、読ませる型をPRのタイトルにだけ付けて、版とCHANGELOGを正しく保つ。次の動作は、`release.yml` が使うrelease-please 17.6.0のソースと、そのコードにメッセージを渡した結果で確かめた。
+`release.yml` は、`.github/release-please/run.js` からrelease-pleaseを呼ぶ。標準のrelease-pleaseは、`main` にある途中のコミットも1件ずつ読む。マージコミットでマージすると、同じ変更がCHANGELOGに何度も載り、途中の `feat` や `!` で版が上がる。これを、途中のコミットの書き方を縛って防ぐことはしない。同じ場所のプラグイン `merged-pull-requests` が、`main` へマージしたPR1つにつき、タイトル1つだけをrelease-pleaseに渡す。
 
-| `main` に入るメッセージ | リリースPRの結果 |
-|---|---|
-| マージコミットが `fix(core):`、途中は `core:` と `test:` | patch。CHANGELOGに1件 |
-| マージコミットも途中も `fix(core):` | patch。CHANGELOGに同じ変更が2件 |
-| マージコミットが `fix(core):`、途中に `feat(core):` | minorに上がり、途中の変更も載る |
-| マージコミットが `docs:`、途中に `fix:` | 文書だけのPRでリリースPRが出る |
-| 途中に `refactor(core)!:` か `BREAKING CHANGE:` | majorに上がる |
-| マージコミットが `fix(core):` で、本文を解釈できない | そのPRは無かったことになる。ほかに変更が無ければ、リリースPRも出ない |
+- **読むもの**: 前のリリースの後に `main` へマージしたPRのタイトル。マージした後にタイトルを直すと、次の実行は直したタイトルを読む
+- **読まないもの**: 途中のコミットと、マージコミットのメッセージ。PRの説明文も、次の項目の2つの行の間を除いて読まない
+- **1つのPRで2つの変更を載せるとき**: PRの説明文に `BEGIN_COMMIT_OVERRIDE` と `END_COMMIT_OVERRIDE` の行を置く。その間に、CHANGELOGへ載せる変更を `fix(core): ...` の形で書く。変更と変更の間は空行を入れる。この場合は、タイトルの代わりに、その中の行を読む
+- **プラグインが設定から外れたとき**: `run.js` は、標準の読み方に戻らずに失敗する
 
-`v0.24.7` のCHANGELOGには、1つのPRの変更が3件載っている。マージコミットと、途中の2つの `fix(core):` が、どれも読まれたためである。
+**検証**: マージの後は、`Release Please` のrunのログで「読んだPR」の行を見て、リリースPRのCHANGELOGにPRの変更が1件だけ載っているかを確かめる。タイトルに型が無いPRと、PRを通さずに入ったコミットは、読まずに警告としてログに出る。
 
-**途中のコミットの件名**: `core_commit_standard` の1.2に従う。「マージ実行手順」のコマンドに出力があったら、次のように対処する。
+**復旧**: 抜けたPRや型を間違えたPRがあれば、GitHubでそのPRのタイトルを直し、最新の `Release Please` のrunを `gh run rerun <id>` で流し直す。`main` のコミットは書き換えない。
 
-- まだpushしていないコミットは、件名を直す
-- push済みのコミットは書き換えない。混ざった型が全部PRのタイトルの型と同じで、`!`、`BREAKING CHANGE:`、`Release-As:` がどのコミットにも無いなら、マージコミットの件名を `--subject "Merge pull request #<PR番号> from <ブランチ>"` にして、途中のコミットだけを読ませる。この形の件名は、release-pleaseが解釈できずに飛ばす。ただし、最後のリリースより前に作ったコミットは読まれないので、リリースPRのCHANGELOGに載ったかを確かめる
-- それ以外のときは、そのPRはマージしない。件名を直したコミットで新しいブランチを作り、PRを出し直す
-
-**マージコミットの本文** (PRの説明文): 本文の中に解釈できない行が1つでもあると、件名の `fix:` も読まれない。
-
-- 行の先頭から空白を挟まずに続く語の直後に半角の丸括弧を書くときは、同じ行で閉じ、入れ子にしない。日本語の文は空白で区切られないので、文の途中の括弧も当てはまる。`判定(既定(共有))を直す` と、`判定(既定と` で改行する書き方は、どちらも読み落とされる。見出しと箇条書きの行、バッククォート、引用符、コードブロック、`$(...)` があるだけでは読み落とされない
-- 行の先頭を `fix(cli):` のような型で始めない。別の変更としてCHANGELOGに載る。箇条書きの中なら載らない
-- 破壊的変更ではないのに `BREAKING CHANGE:` で始まる行を書かない。「無い」と書いてもmajorに上がる
-
-**マージの方法の注意**
-
-- 件名は、必ず `--subject` で渡す。GitHubの既定の件名が `Merge pull request #<PR番号> from <ブランチ>` のときに件名を渡さないと、`feat!:` のように `!` の付いたタイトルが読まれず、リリースPRが出ない
-- PRの説明文の `BEGIN_COMMIT_OVERRIDE` は使わない。マージコミットでは、PRの全部のコミットが上書きの対象になり、同じ変更がコミットの数だけ載る
-
-**検証**: マージの後は、release-pleaseのワークフローが作ったリリースPRを見て、PRの変更がCHANGELOGに1件だけ載っているかを確かめる。
-
-**復旧**: 読み落とされていたら、正しく読めるタイトルと説明文の `fix:` のPRを1本足してリリースPRを起票させ、取りこぼした変更を `CHANGELOG.md` に手で追記する。`main` のコミットは書き換えない。
+`.github/release-please/` を変えたら、そこで `npm ci --ignore-scripts && npm test` を流す。`Test release notes` のワークフローも、PRで同じ試験を流す。
 
 ### macOS CI runner の課金と一律失敗の切り分け
 

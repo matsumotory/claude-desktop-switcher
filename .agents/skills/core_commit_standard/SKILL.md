@@ -34,7 +34,7 @@ Must be one of the following:
 
 ### 1.1 リリースへの影響(release-please・超重要)
 
-このリポジトリは release-please で版を管理する。**`fix:` / `feat:` / `perf:` / `revert:` / 破壊的変更(`!` または `BREAKING CHANGE`)のいずれかが `main` に入ったときだけ**リリース PR が起票され、マージすると署名・公証つき DMG をビルドして GitHub Release を切る。`docs:` / `chore:` / `style:` / `refactor:` / `test:` / `ci:` は版を上げず、リリース PR を作らない。
+このリポジトリは release-please で版を管理する。**`fix:` / `feat:` / `perf:` / `revert:` / 破壊的変更(`!` または `BREAKING CHANGE`)のいずれかがタイトルに付いた PR を `main` へマージしたときだけ**リリース PR が起票され、マージすると署名・公証つき DMG をビルドして GitHub Release を切る。`docs:` / `chore:` / `style:` / `refactor:` / `test:` / `ci:` は版を上げず、リリース PR を作らない。
 
 判断基準は「**出荷するアプリ本体(`crates/`)を変えるか**」であって、概念的に bug fix かどうかではない:
 
@@ -48,22 +48,15 @@ Must be one of the following:
 - `docs: USER_GUIDE に環境切替の手順を追記する`(docs のみ → リリースされない)
 - `fix(core): プロファイル名検証で日本語を許可する`(アプリ変更 → リリース対象)
 
-### 1.2 途中のコミットの件名
+### 1.2 PRのタイトルと途中のコミット
 
-PRはマージコミットでマージするので、PRの中の途中のコミットも `main` に残る。release-pleaseは、マージコミットと途中のコミットを区別せずに、全部のメッセージを読む。そこで、release-pleaseに読ませる型は、マージコミットの件名になる**PRのタイトル**にだけ付ける。上の1.1で選ぶ型も、PRのタイトルの型である。
+PRはマージコミットでマージするので、途中のコミットも `main` に残る。版とCHANGELOGは、`main` へマージした**PRのタイトル**だけから作る。上の1.1で選ぶ型は、PRのタイトルの型である。
 
-| 書く場所 | 件名 | 例 |
-|---|---|---|
-| PRのタイトル (マージコミットの件名) | 1の型のどれか。リリースする変更なら `feat` `fix` `perf` `revert` のどれか | `fix(core): 起動中の環境の削除を拒否する` |
-| 途中のコミットのうち、`crates/` を変え、`refactor` `style` `test` に当たらないもの。機能の一部になる関数の追加、性能の改善、途中のコミットの取り消しも含む | 型を付けず、scopeと要約だけ | `core: 削除の前に起動中かどうかを調べる` |
-| 途中のコミットのうち、それ以外 | `docs` `test` `refactor` `style` `chore` `ci` のどれか | `test(core): 起動中の環境を削除する試験を足す` |
+- **PRのタイトル**: PRの全体で利用者に届く変更の型を付ける。不具合の修正と新しい機能の両方が届くなら `feat` にする。破壊的変更は、`feat(core)!:` のように型の後ろに `!` を付ける。説明文に `BREAKING CHANGE:` と書いただけでは、版は上がらない
+- **途中のコミット**: そのコミットで行ったことの型をそのまま付ける。同じPRの中で自分が入れた不具合を直したコミットも `fix` でよい。版にもCHANGELOGにも影響しない
+- **履歴を整理しない**: コミットした後は、pushの前でも、amend、rebase、resetで書き換えない。直しは次のコミットで足す。書き換えると、試した方法、間違えた箇所、直した順番が `git log` から読めなくなる。書き換えてよいのは、シークレットのように公開できないものが入ったときだけである
 
-- 途中のコミットには、`feat` `fix` `perf` `revert` の型、`!`、`BREAKING CHANGE:`、`Release-As:` を書かない。書くと、CHANGELOGに同じ変更が二重に載るか、途中の `feat` で `fix` のPRがminorに上がるか、途中の `!` でmajorに上がる。PRの中だけで起きて直した不具合も、利用者に届いた不具合の修正としてCHANGELOGに載る
-- 型を付けない件名では、scopeを必ず書く。2つ以上のcrateにまたがるときは、主に変えたcrateのscopeを書く
-- コミットが1つだけのPRでは、そのコミットの件名がPRのタイトルの初期値になる。タイトルは、型を付けて書き直す
-- 途中のコミットにだけ `fix` を付け、PRのタイトルに付けない形は採らない。release-pleaseはコミットを日時の新しい順に読み、最後のリリースのコミットで止まる。リリースより前に作ったコミットを、リリースの後にマージすると、そのコミットは読まれず、CHANGELOGから抜ける
-
-マージの前に確かめるコマンドは `core_pr_merge_checklist` の「マージ実行手順 (自律)」節に、混ざっていたときの対処は同じ文書の「release-pleaseが読むコミット」節に書いてある。
+仕組みと、PRが抜けたときの直し方は、`core_pr_merge_checklist` の「版とCHANGELOGの作り方」節に書いてある。
 
 ### 2. Scope (Optional but Recommended)
 Indicates the area of the codebase the commit affects. Common scopes in this project:
@@ -89,7 +82,7 @@ Indicates the area of the codebase the commit affects. Common scopes in this pro
 - Reference issue tracker IDs if applicable.
 - Note any BREAKING CHANGES here.
 
-## Example (PR title and description)
+## Example
 
 feat(auth): add OAuth login support
 
@@ -102,7 +95,7 @@ When you are asked to commit changes, ALWAYS reference this skill and follow the
 
 **CRITICAL RULE FOR THE AGENT (Claude Code):**
 1. All commit subjects and bodies MUST be written in **Japanese (日本語)**, regardless of the prompt language. The `<type>(<scope>)` prefix remains in English.
-   Example (PR title): `feat(core): プロファイル複製コマンドを追加`. Commits inside the PR follow 1.2, e.g. `core: プロファイルを複製する関数を足す`.
+   Example: `feat(core): プロファイル複製コマンドを追加`
    Commit only when the user asks. End commit messages with the trailer `Co-Authored-By: Claude <noreply@anthropic.com>`.
 2. **Untracked Files Check**: Before committing, ALWAYS ensure you haven't forgotten to stage newly created files (e.g., new workflow files, reports, components). Do not blindly use `git add file1 file2` without considering if you created `file3` during the task. Use `git add .` or explicitly add all relevant new files.
 3. **対話エディタの回避**: Claude Code の Bash ツールは対話的エディタを開けないため、`git merge` や `git commit`（マージコミット等）でエディタが起動するとハングする。以下の対策を**必ず**実施すること：
