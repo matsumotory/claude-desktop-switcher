@@ -77,6 +77,12 @@ LP (`website/`) のプレビューは Claude の launch 機能で `.claude/launc
 - **作業前の必読 (Pre-work Skill Checks)**: タスク着手前に本 `CLAUDE.md` と、関連する `.agents/skills/*/SKILL.md` を Read で確認する。これを怠って編集・コマンド実行に進むのは重大な失敗。
 - **ブランチ戦略**: `main` への直接 push は禁止。`feat/*` `fix/*` `docs/*` `refactor/*` のトピックブランチで作業し、CI (Test ワークフロー) が緑になってから PR 経由でマージする。
 - **コミット規約**: [.agents/skills/core_commit_standard/SKILL.md](.agents/skills/core_commit_standard/SKILL.md) に従う (Conventional Commits、subject/body は日本語)。
+- **コミットとPRは、行ったことの記録として重ねる**：途中のコミットは、記事と開発プロセスの改善の素材になるので、後から整理しない。
+  - コミットした後は、pushの前でも、amend・rebase・resetで書き換えたり、まとめ直したりしない。force-pushもしない。直しは次のコミットで足し、`main`は`git merge`で取り込む。
+  - 途中のコミットを1つにつぶすsquashマージは使わない。マージの手順は`core_pr_merge_checklist`に従う。
+  - 1つのコミットと1つのPRには、1つの理由で説明でき、単独で元に戻せる変更だけを入れる。コードとそのテストのように、片方だけでは成り立たないものは分けない。
+  - 試して採らなかった方法、途中の失敗、その直し方も、理由と一緒にコミットの本文に残す。
+  - 公開できないものが入ったときの例外は、7章の4に従い、相談してから対処する。
 
 ## コーディング規約・制約 (Coding Standards & Constraints)
 
