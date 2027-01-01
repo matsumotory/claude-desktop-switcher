@@ -1,6 +1,6 @@
 ---
 name: core_session_handoff
-description: セッション間の引き継ぎプロトコル。Implementation Plan を docs/proposals/ の git 管理ファイルとしてバトンパスに使い、SPECIFICATION.md / USER_GUIDE は完了状態の記録として使う。新規実装・大幅修正の着手前、またはセッション開始/終了時に発動する。
+description: セッション間の引き継ぎプロトコル。Implementation Plan を docs/proposals/ の git 管理ファイルとしてバトンパスに使い、SPECIFICATION.md / USER_GUIDE にはいまの仕様だけを書く。新規実装・大幅修正の着手前、またはセッション開始/終了時に発動する。
 ---
 
 # セッション引き継ぎプロトコル
@@ -12,8 +12,8 @@ CSW (Claude Desktop Switcher / Rust + Tauri v2 macOS app) のセッション間�
 | ドキュメント | 目的 | タイミング | 配置 |
 |---|---|---|---|
 | **Implementation Plan** | セッション間のバトンパス + PR レビュー時の背景共有 | 着手前に作成 + ライフサイクルで更新 | `docs/proposals/<slug>.md`（git 管理、frontmatter の `status` で管理） |
-| **`docs/SPECIFICATION.md`** | 仕様の現在地（完了状態の正典 / spec canon） | タスク**完了後**に更新 | `docs/` 直下 |
-| **`docs/USER_GUIDE.md` / `USER_GUIDE_EN.md`** | ユーザー向けガイド（完了状態） | タスク**完了後**に更新 | `docs/` 直下 |
+| **`docs/SPECIFICATION.md`** | いまの仕様（正典 / spec canon） | タスク**完了後**に更新 | `docs/` 直下 |
+| **`docs/USER_GUIDE.md` / `USER_GUIDE_EN.md`** | ユーザー向けガイド（いまの使い方） | タスク**完了後**に更新 | `docs/` 直下 |
 
 > Plan は「次に何をやるか（前方参照）」、SPECIFICATION / USER_GUIDE は「いまの仕様」。役割を混同しない。`blueprint.md` は存在しない。仕様の正典は必ず `docs/SPECIFICATION.md`。
 
@@ -45,7 +45,7 @@ related_issues: []         # 関連 Issue 番号（任意）
 | `draft` | 作成中・ユーザ Approve 未取得 |
 | `approved` | ユーザが Approve 済み、実装着手可能 |
 | `in-progress` | PR 作成済み、実装中 |
-| `completed` | PR マージ済み、タスク完了 |
+| `completed` | 実装が終わった。実装の PR の中でこの値にする |
 | `rejected` | PR Close または plan 自体が見送りになった |
 
 遷移は `draft → approved → in-progress → completed`（または途中で `rejected`）。
@@ -63,7 +63,7 @@ related_issues: []         # 関連 Issue 番号（任意）
 
 - 「ドラフトだから commit しない」運用はしない。worktree ローカルにのみ置くと worktree 削除で消失し、別セッション・別 PC・別エージェントから参照不能になる。
 - **plan の commit は必ず実装と同じ feature branch に含め、PR で main にマージする。** PR の diff に plan が含まれることで、人間 + Claude のレビュアーが「なぜこの変更が入ったのか」を追える。
-- **main 直接 push は禁止**（branch protection で物理強制）。`status: in-progress → completed` の事後追記・誤字修正・リンク切れ修正など、軽微な変更も含めて plan へのすべての変更は PR 経由。本スキル自体の更新も同様に PR 経由。
+- **main 直接 push は禁止**（branch protection で物理強制）。誤字修正・リンク切れ修正など、軽微な変更も含めて plan へのすべての変更は PR 経由。本スキル自体の更新も同様に PR 経由。
 - plan 単体の軽微 PR でも CI green を待ってマージする。`gh pr merge --merge` のみ (手順は `core_pr_merge_checklist`)。`--admin` / `--no-verify` で CI をスキップして例外を作らない。待ち時間が惜しければ軽微更新を実装 PR にまとめる。
 
 ## Plan の必須セクション
@@ -102,13 +102,15 @@ PR 本文の冒頭に必ず plan へのリンクを記載する：
 
 ```markdown
 ## Plan
-[docs/proposals/<slug>.md](https://github.com/matsumotory/claude-desktop-switcher/blob/main/docs/proposals/<slug>.md)
+[docs/archived/<slug>.md](https://github.com/matsumotory/claude-desktop-switcher/blob/main/docs/archived/<slug>.md)
 
 ## Summary
 ...
 ```
 
-これにより、レビュアー（人間 + Claude）が背景・設計判断・スコープを即座に理解でき、マージ後に `status: completed` へ更新する起点になる。PR レビューは `/code-review` スラッシュコマンド（`--comment` でインライン投稿、`--fix` で修正適用）または Task/Agent サブエージェントで観点別に回す。`/gemini review` は使わない。
+この PR で plan を `docs/archived/` へ移すので、マージの後も開けるパスを書く。plan を移さない PR では `docs/proposals/` のパスを書く。
+
+これにより、レビュアー（人間 + Claude）が背景・設計判断・スコープを即座に理解できる。PR レビューは `/code-review` スラッシュコマンド（`--comment` でインライン投稿、`--fix` で修正適用）または Task/Agent サブエージェントで観点別に回す。`/gemini review` は使わない。
 
 ## セッション開始時: 読むべきもの
 
@@ -133,7 +135,7 @@ PR 本文の冒頭に必ず plan へのリンクを記載する：
 - ❌ Plan を worktree ローカル（git 管理外）にのみ置く（worktree 削除で消失、別セッション参照不能）
 - ❌ Plan を main に直接 push する（PR の diff に含まれず、branch protection 違反。plan ⇔ 実装の紐付きが失われる）
 - ❌ Plan を作っても PR 本文にリンクを貼らない（レビュアーが背景を追えない）
-- ❌ `docs/SPECIFICATION.md` / `USER_GUIDE` に「次やること」の詳細手順を書く（完了状態の記録のみ。前方参照は plan に書く）
+- ❌ `docs/SPECIFICATION.md` / `USER_GUIDE` に「次やること」の詳細手順を書く（いまの仕様だけを書く。次にやることは plan に書く）
 - ❌ `--admin` / `--no-verify` で CI を飛ばしてマージする（軽微な plan 単体 PR でも禁止）
 - ❌ status を更新せず古い状態で放置 / frontmatter を省略する（plan の信頼性低下・status 集計不能）
 - ❌ 1 plan に複数の独立タスクを詰め込む（PR 1 つにつき plan 1 つを基本とする）
