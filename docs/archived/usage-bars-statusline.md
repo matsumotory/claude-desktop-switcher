@@ -12,7 +12,7 @@ related_issues: []
 ## 背景・前セッションの完了事項
 
 - v0.16.1 まで出荷済み（i18n 完全化、DMG 取り出し案内、バナー修正、整合性監査、スクショ/OG 再生成）。
-- 本機能はユーザー承認済み。データ源の候補 3 案から A 案（Claude Code の statusline 連携）で確定している。
+- データ源は、候補 3 案のうち A 案（Claude Code の statusline 連携）を採る。
   - B 案（非公開 usage API の直叩き）は、通信ゼロ・認証情報非接触というプロダクトの前提と正面衝突するため不採用（再検討しない）。
   - C 案（ローカル JSONL 集計）は Desktop 分が入らず数字が不正確になるため不採用。
 - 着手前の既出確認（spec-first 前工程 A）: LP（ja/en）・docs/SPECIFICATION.md・直近 30 コミットのいずれにも本機能への言及なし。完全新規。
@@ -42,13 +42,13 @@ related_issues: []
   → <cli-data>/settings.json の statusLine を CSW 生成のスクリプトに向ける
      （既存の statusLine 設定は退避し、スクリプトが元コマンドへ stdin を透過して出力も引き継ぐ）
 Claude Code が応答するたび（イベント駆動）
-  → スクリプトが stdin JSON を ~/.context-switcher-claude/usage/<環境名>.json に保存
+  → スクリプトが stdin JSON を、アプリのデータのフォルダの usage/<環境名>.json に保存
      （環境名は CLAUDE_CONFIG_DIR から導出。導出できないパスでは保存しない）
 GUI（60 秒間隔 + フォーカス時のローカル read のみ）
   → usage/<環境名>.json を読み、サイドバーの環境行にバーを描画
 ```
 
-- ファイル配置: スクリプト = `~/.context-switcher-claude/statusline/<環境名>.sh`、退避 = 同 `<環境名>.original.json`、データ = `~/.context-switcher-claude/usage/<環境名>.json`。
+- ファイル配置（アプリのデータのフォルダの中）: スクリプト = `statusline/<環境名>.sh`、退避 = 同 `<環境名>.original.json`、データ = `usage/<環境名>.json`。
 - 既存 statusline が無い環境には「5h 42% / week 13%」形式の簡潔な既定表示を入れる（値の抽出は macOS 標準の plutil を使用。jq に依存しない）。
 - 既存の Claude（default = 実ユーザーの `~/.claude`）は既定で触らない。トグルで明示有効化した場合のみ設定し、無効化で復元する。
 - `cli_settings` が「共有」の環境は有効化を拒否する（settings.json が既存の Claude と同一実体のため、書き込むと既存の Claude 側も変わる。理由を UI で説明する）。
@@ -109,9 +109,9 @@ GUI（60 秒間隔 + フォーカス時のローカル read のみ）
 
 ## 実装後の補足
 
-- ユーザーフィードバックにより、ゲージは項目ラベル（5h ／ 週）と数値を常時表示し、残量を色（70% 未満 = 緑、70%+ = 琥珀、90%+ = 赤）で示す形に強化した。
+- ゲージは項目ラベル（5h ／ 週）と数値を常時表示し、残量を色（70% 未満 = 緑、70%+ = 琥珀、90%+ = 赤）で示す形に強化した。
 - CI の macOS runner で、plutil がキー欠落時のエラーを stdout に出す個体差により偽の 0% 表示が起きることを検出し、数値ガードで修正（1ccb779）。
 
 ## 撤去（2026-07-02）
 
-本 plan で実装した statusline 連携は撤去した（後継の判断記録は [usage-display-removal.md](../archived/usage-display-removal.md)）。理由の要約: statusline はデスクトップアプリ単独の利用時に更新されず、CSW の主対象であるデスクトップ利用者には値が出ない。デスクトップ分を含む使用率を取る手段は、いずれも CSW の原則（通信しない・認証情報に触れない・他アプリのローカルデータに触れない）と両立しないことをサーベイで確認したため、機能ごと取り下げた。この plan は「一度出荷したが原則を守れないと分かって撤去した」記録として `rejected` で残す。
+本 plan で実装した statusline 連携は撤去した（後継の判断記録は [usage-display-removal.md](usage-display-removal.md)）。理由の要約: statusline はデスクトップアプリ単独の利用時に更新されず、CSW の主対象であるデスクトップ利用者には値が出ない。デスクトップ分を含む使用率を取る手段は、いずれも CSW の原則（通信しない・認証情報に触れない・他アプリのローカルデータに触れない）と両立しないことをサーベイで確認したため、機能ごと取り下げた。この plan は「一度出荷したが原則を守れないと分かって撤去した」記録として `rejected` で残す。

@@ -10,7 +10,7 @@ related_issues: []
 
 ## 背景
 
-v0.17.0 / v0.17.1 で、サイドバーの各環境行に Claude のセッション上限（5時間）と週間上限の使用率を表示する機能を実装した（[usage-bars-statusline.md](../proposals/usage-bars-statusline.md)）。データ源は Claude Code の statusline 連携で、通信ゼロ・認証情報非接触を守っていた。
+v0.17.0 / v0.17.1 で、サイドバーの各環境行に Claude のセッション上限（5時間）と週間上限の使用率を表示する機能を実装した（[usage-bars-statusline.md](usage-bars-statusline.md)）。データ源は Claude Code の statusline 連携で、通信ゼロ・認証情報非接触を守っていた。
 
 出荷後、この機能には主対象と噛み合わない限界があると分かった。CSW の主眼はデスクトップアプリのスイートをアカウント別に分けることであり、利用者の多くは Claude Code（CLI）を常用しない。statusline 連携は Claude Code が応答したときにしか値を更新しないため、デスクトップアプリだけを使う利用者には使用率が出ない。「各環境の利用量を一覧する」という当初の狙いに、この形では届かない。
 
