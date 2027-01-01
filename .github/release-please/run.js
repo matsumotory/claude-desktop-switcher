@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const {GitHub, Manifest, registerPlugin, VERSION} = require('release-please');
 const {requireChecked} = require('./checked-release');
 const {PLUGIN_NAME, MergedPullRequests} = require('./merged-pull-requests');
+const {stopWorkflowCommands} = require('./runner-log');
 
 const CONFIG_FILE = 'release-please-config.json';
 const MANIFEST_FILE = '.release-please-manifest.json';
@@ -51,6 +52,7 @@ async function main({env = process.env, github} = {}) {
 module.exports = {loadManifest, main};
 
 if (require.main === module) {
+  stopWorkflowCommands();
   main().catch(error => {
     console.error(error);
     process.exitCode = 1;
