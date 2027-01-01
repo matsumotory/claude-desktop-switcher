@@ -47,7 +47,7 @@ GUI の実機確認は `cargo tauri dev` (要 `cargo install tauri-cli`)。デ�
 
 LP (`website/`) のプレビューは Claude の launch 機能で `.claude/launch.json` の `lp` を起動する (preview_start で `website/` を `python3 -m http.server` 配信、EN は `/`、日本語は `/ja/`)。`website/` をルートに配信しないと相対パス (`../style.css` 等) が解決しないので、単体 HTML を file:// で開くのではなくこの設定で見る。
 
-**LP (GitHub Pages) の公開は恒久許可済み**: `website/` の変更が `main` に入ると、`pages.yml` が自動で公開する。公開の確認は取らない。まだリリースしていない機能の説明や画面をLPに載せるPRは、その機能のリリースと順番を合わせてマージする。マージ後は、`pages.yml` の run が success になるまで監視する。変更なしでもう一度公開するときだけ、`gh workflow run pages.yml` を実行する。公開後はライブサイト (`curl` 等) で反映を実地確認する (GitHub Pages / ブラウザキャッシュがあるため「デプロイ成功」だけで済ませない)。この恒久許可は CSW の LP に限る。
+**LP (GitHub Pages) の公開は恒久許可済み**: `website/` の変更が `main` に入ると、`pages.yml` が自動で公開する。公開の確認は取らない。まだリリースしていない新しい機能の紹介文は、実装のPRに入れず、別のPRにして、リリースの公開を確かめてからマージする。実装と一緒に入れると、配布していない機能を使えると読める文が公開されるためである。画面の画像は、先に公開されてよい。`crates/desktop/ui` を変えるPRは、`Verify screenshots` の検査が同じPRでの撮り直しを求めるので、次のリリースまで待てないためである。ラベルや用語を変えるときのLPの文は、画像と食い違わないように、実装と同じPRで直す。マージ後は、`pages.yml` の run が success になるまで監視する。変更なしでもう一度公開するときだけ、`gh workflow run pages.yml` を実行する。公開後はライブサイト (`curl` 等) で反映を実地確認する (GitHub Pages / ブラウザキャッシュがあるため「デプロイ成功」だけで済ませない)。この恒久許可は CSW の LP に限る。
 
 ## Skill トリガーテーブル
 
