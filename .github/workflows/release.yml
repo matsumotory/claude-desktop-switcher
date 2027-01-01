@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - main
+  # By hand: build and attach the assets of a release that exists already. It creates
+  # neither a release nor a release PR.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build the assets for (e.g. v0.25.0)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -13,6 +21,7 @@ permissions:
 
 jobs:
   release-please:
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     # One at a time, so that two pushes do not create or update the same release PR
     # together. A waiting run may be replaced by a newer one, which reads the same PRs.
@@ -47,27 +56,55 @@ jobs:
         env:
           RELEASE_PLEASE_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
 
-  # The jobs below run whenever a release was created, even when the job above
-  # failed afterwards (while creating the next release PR). A rerun does not report
-  # release_created again, so skipping them would leave the release without assets.
+  # The release that the jobs below build for: the one created above, or the tag given
+  # by hand. It runs even when the job above failed after creating the release (while
+  # creating the next release PR). A rerun does not report release_created again, so
+  # start this workflow by hand with the tag to build the assets of such a release.
+  target:
+    needs: release-please
+    if: ${{ !cancelled() && (inputs.tag || needs.release-please.outputs.release_created) }}
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Require an existing release
+        id: tag
+        env:
+          TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # release-notes.yml runs on main only; elsewhere the assets would change without it.
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Run this workflow on main"
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The tag must look like v1.2.3"
+            exit 1
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   # Attach the signed + notarized csw CLI binary to the release, in the same run so
   # it works under GITHUB_TOKEN (a release-event trigger would not fire). Reusable
   # workflow is also workflow_dispatch-able to back-fill an existing tag.
   publish-csw:
-    needs: release-please
-    if: ${{ !cancelled() && needs.release-please.outputs.release_created }}
+    needs: target
+    if: ${{ !cancelled() && needs.target.result == 'success' }}
     uses: ./.github/workflows/csw-cli.yml
     with:
-      tag: ${{ needs.release-please.outputs.tag_name }}
+      tag: ${{ needs.target.outputs.tag }}
     secrets: inherit
 
   build-mac-dmg:
-    needs: release-please
-    if: ${{ !cancelled() && needs.release-please.outputs.release_created }}
+    needs: target
+    if: ${{ !cancelled() && needs.target.result == 'success' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.target.outputs.tag }}
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -114,7 +151,7 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_KEY_PATH: ${{ runner.temp }}/AuthKey_${{ secrets.APPLE_API_KEY }}.p8
-          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+          TAG_NAME: ${{ needs.target.outputs.tag }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
@@ -137,11 +174,13 @@ jobs:
   # universal build). Runs on ubuntu because SBOM generation only reads the
   # dependency graph; kept independent so a failure never blocks the DMG.
   sbom:
-    needs: release-please
-    if: ${{ !cancelled() && needs.release-please.outputs.release_created }}
+    needs: target
+    if: ${{ !cancelled() && needs.target.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.target.outputs.tag }}
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
@@ -160,7 +199,7 @@ jobs:
       - name: Upload SBOMs to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+          TAG_NAME: ${{ needs.target.outputs.tag }}
         run: |
           gh release upload "$TAG_NAME" \
             crates/desktop/csw-desktop_aarch64-apple-darwin.cdx.json \
@@ -176,7 +215,7 @@ jobs:
       - name: Attach the release README
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+          TAG_NAME: ${{ needs.target.outputs.tag }}
         run: |
           VERSION="${TAG_NAME#v}"
           sed "s/__VERSION__/${VERSION}/g" .github/release-readme.md > RELEASE-README.md
@@ -188,11 +227,11 @@ jobs:
   # for the user, and the failed job is retried on its own. English changes are
   # loaded from the reviewed version-keyed file; no follow-up dispatch is needed.
   release-notes:
-    needs: [release-please, build-mac-dmg, publish-csw, sbom]
-    if: ${{ !cancelled() && needs.release-please.outputs.release_created }}
+    needs: [target, build-mac-dmg, publish-csw, sbom]
+    if: ${{ !cancelled() && needs.target.result == 'success' }}
     uses: ./.github/workflows/release-notes.yml
     permissions:
       contents: write
     with:
-      tag: ${{ needs.release-please.outputs.tag_name }}
+      tag: ${{ needs.target.outputs.tag }}
 
