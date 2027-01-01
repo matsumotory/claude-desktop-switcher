@@ -179,11 +179,31 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
 `main` の branch protection は `enforce_admins:false` なので `--admin` で押し込むことは可能だが、**使わない**。必須の検査を通さずにリリースすることになる。代わりに必須チェックを実際に走らせてから通常マージする:
 
 1. `git fetch origin release-please--branches--main`
-2. worktreeを切り、releaseブランチ (`release-please--branches--main`) に対象版の英語ファイルを追加してpushする。下の「リリースノートの日英併記」の形式を守り、manifestとCHANGELOGの版に合わせる。この実ユーザーのpushで必須チェックも発火する。
+2. worktreeを切り、releaseブランチ (`release-please--branches--main`) に `git merge origin/main --no-edit` でmainを取り込み、対象版の英語ファイルを追加してpushする。release-pleaseは、リリースPRの本文が変わらないとブランチを更新しないので、後から `docs` のPRが入ると、ブランチがmainより遅れる。遅れたままマージすると、リリースの前の確認で止まる。下の「リリースノートの日英併記」の形式を守り、manifestとCHANGELOGの版に合わせる。この実ユーザーのpushで必須チェックも発火する。
    (CI ワークフローは `on: pull_request` で paths フィルタが無いため、実ユーザーの push が `synchronize` で必須チェックを発火させる。取りこぼした CHANGELOG エントリがあればこの commit で追記してもよい。)
-3. `gh pr checks <PR番号>` で 4 チェックが全 green・`mergeStateStatus` が `CLEAN` になるのを待つ。
-4. `gh pr merge <PR番号> --merge` (**`--admin` なし**)。
+3. `gh pr checks <PR番号>` の**全部**が green・`mergeStateStatus` が `CLEAN` になるのを待つ。ブランチの保護が求める検査だけが通ってもマージできるが、ほかの検査が途中か失敗のままだと、リリースの前の確認で止まる。
+4. マージの直前に、ブランチがmainを含むことを `git fetch origin && git merge-base --is-ancestor origin/main origin/release-please--branches--main` で確かめる。失敗したら2に戻る。続けて `gh pr merge <PR番号> --merge` でマージする (**`--admin` なし**)。
 5. マージ後の後始末 (worktree/branch 撤去、primary で `git pull origin main`)。
+
+### リリースの前に検査の結果を確かめる仕組み
+
+`release.yml` は、タグを付ける前に、`.github/release-please/checked-release.js` で検査の結果を確かめる。mainに入っていることは、検査した証拠にしない。次のどちらかを満たさなければ、リリースもリリースPRも作らずに失敗する。
+
+- リリースPRのheadの検査が全部合格していて、リリースするコミットと中身 (tree) が同じである。通常の手順では、こちらを満たす
+- リリースするコミット自身で、要る検査 (`REQUIRED_CHECKS`) が全部合格している
+
+リリースPRの検査の後に、ほかのPRがmainに入ると、1つ目を満たさない。その中身を、次の手順で検査してから流し直す。
+
+1. リリースPRのマージコミットに、検査のためのブランチを作る: `git push origin <マージコミット>:refs/heads/check-release-X.Y.Z`
+2. 検査を流す: `for w in test lint build deny test-release-notes; do gh workflow run "$w.yml" --ref check-release-X.Y.Z; done`
+   (gitleaksは、mainへのpushで、このコミットに流れている)
+3. 全部合格したら、失敗した `Release Please` のrunを `gh run rerun <id>` で流し直し、検査のためのブランチを消す
+
+検査に落ちたら、そのリリースを取りやめる。
+
+1. リリースPRのマージを `git revert -m 1 <マージコミット>` で戻すPRを入れる。タイトルは `chore(release): X.Y.Zのリリースを取りやめる` にする。`revert:` にするとCHANGELOGに載り、GitHubのRevertのボタンが付ける `Revert "..."` は読めずに止まる
+2. 不具合を直すPRを入れる
+3. リリースPRから `autorelease: pending` のラベルを外し、その後で、最新の `Release Please` のrunを `gh run rerun <id>` で流し直す。外す前の実行は、取りやめたリリースで止まっている。流し直すと、同じ変更と直しを入れたリリースPRを作り直す
 
 ### マージ後のリリースビルド監視
 

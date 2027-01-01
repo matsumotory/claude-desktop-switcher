@@ -3,6 +3,7 @@
 // 手順と、後のジョブへ渡す出力の名前 (release_createdとtag_name) は、actionと同じにする。
 const fs = require('node:fs');
 const {GitHub, Manifest, registerPlugin, VERSION} = require('release-please');
+const {requireChecked} = require('./checked-release');
 const {PLUGIN_NAME, MergedPullRequests} = require('./merged-pull-requests');
 const {stopWorkflowCommands} = require('./runner-log');
 
@@ -29,7 +30,14 @@ async function main({env = process.env, github} = {}) {
     const [owner, repo] = env.GITHUB_REPOSITORY.split('/');
     github = await GitHub.create({owner, repo, token: env.RELEASE_PLEASE_TOKEN});
   }
-  const releases = (await (await loadManifest(github)).createReleases()).filter(Boolean);
+  const manifest = await loadManifest(github);
+  const candidates = await manifest.buildReleases();
+  for (const candidate of candidates) {
+    console.log(`検査の証拠: ${await requireChecked(github, candidate)}`);
+  }
+  // createReleasesは候補を読み直す。その間に増えた候補を、確かめないままリリースしない
+  manifest.buildReleases = async () => candidates;
+  const releases = (await manifest.createReleases()).filter(Boolean);
   for (const release of releases) {
     fs.appendFileSync(env.GITHUB_OUTPUT, `release_created=true\ntag_name=${release.tagName}\n`);
     console.log(`作ったリリース: ${release.tagName}`);

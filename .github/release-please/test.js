@@ -288,6 +288,17 @@ test('読めないタイトルは、全部の番号を出して止まる', async
   });
 });
 
+test('取りやめたリリースの変更は、次のリリースPRに載る', async () => {
+  const repo = new FakeRepository();
+  repo.merge('fix(core): 直す');
+  repo.merge('chore(main): release 0.25.1', [], {head: 'release-please--branches--main'});
+  repo.merge('chore(release): 0.25.1を取りやめる');
+  repo.merge('fix(core): 検査に落ちた所を直す');
+  const {version, entries} = await repo.next();
+  assert.equal(version, '0.25.1');
+  assert.equal(entries.length, 2);
+});
+
 test('前のリリースやそのPRが見つからなければ止まる', async () => {
   const noRelease = new FakeRepository();
   noRelease.merge('fix: 直す');

@@ -2,6 +2,8 @@ name: Test release notes
 
 on:
   pull_request:
+  # By hand: check a commit that is already on main before it is released.
+  workflow_dispatch:
 
 permissions:
   contents: read

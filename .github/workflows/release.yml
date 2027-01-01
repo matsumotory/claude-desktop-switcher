@@ -8,10 +8,17 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # Read the results of the checks before creating a release.
+  checks: read
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    # One at a time, so that two pushes do not create or update the same release PR
+    # together. A waiting run may be replaced by a newer one, which reads the same PRs.
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
