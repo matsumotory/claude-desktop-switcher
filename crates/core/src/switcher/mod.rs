@@ -585,7 +585,7 @@ mod tests {
         assert!(!desktop_dir_running(default_dir, &[], default_dir));
     }
 
-    // Spec: docs/proposals/frontmost-environment-check.md. Resolve one main
+    // Spec: docs/archived/frontmost-environment-check.md. Resolve one main
     // process line to the environment it runs, mirroring desktop_dir_running.
     #[test]
     fn environment_for_args_line_resolves_env_default_and_unknown() {
@@ -675,7 +675,7 @@ mod tests {
         );
     }
 
-    // Spec: docs/proposals/update-takeover-notice.md. A main process without
+    // Spec: docs/archived/update-takeover-notice.md. A main process without
     // --user-data-dir was launched outside CSW (Dock, or Squirrel's post-update
     // relaunch) and runs on the default data directory.
     #[test]
@@ -691,7 +691,7 @@ mod tests {
         assert!(!unmanaged_default_running(&[]));
     }
 
-    // Spec: docs/proposals/reopen-previous-set.md. Reopen a recorded set safely.
+    // Spec: docs/archived/reopen-previous-set.md. Reopen a recorded set safely.
     fn envs() -> Vec<RelaunchEnv> {
         vec![
             RelaunchEnv {

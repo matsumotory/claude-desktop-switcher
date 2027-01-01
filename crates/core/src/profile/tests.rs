@@ -1752,7 +1752,7 @@ fn deletion_allows_stopped_target_while_other_environments_run() {
 }
 
 // ---- Notes, history and last launch ----
-// Spec: docs/proposals/environment-notes-and-last-launch.md. Expectations are
+// Spec: docs/archived/environment-notes-and-last-launch.md. Expectations are
 // derived from the plan, not from the implementation (RED first).
 
 #[test]
@@ -1896,7 +1896,7 @@ fn record_last_launch_rejects_default() {
 }
 
 // ---- First launch (sign-in signpost) ----
-// Spec: docs/proposals/first-launch-signpost.md.
+// Spec: docs/archived/first-launch-signpost.md.
 
 #[test]
 fn first_record_stamps_first_and_last_equally() {
