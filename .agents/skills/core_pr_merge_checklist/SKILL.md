@@ -153,7 +153,7 @@ PR の一部だけが有用な場合:
 
 ## リリース PR (release-please) のマージ
 
-`fix:` / `feat:` / 破壊的変更が main に入ると、release-please が `chore(main): release X.Y.Z` という PR を自動起票する。これは版更新 (`Cargo.toml` / `crates/desktop/tauri.conf.json` / `.release-please-manifest.json`) と`CHANGELOG.md`を生成する。担当エージェントが対象版の英語ファイルを追加し、**アプリのコードは含めない** (機能は各 `feat`/`fix` PR で CI 済み)。
+タイトルに `fix:` / `feat:` / `perf:` / `revert:` / 破壊的変更の `!` が付いた PR を main へマージすると、release-please が `chore(main): release X.Y.Z` という PR を自動起票する。これは版更新 (`Cargo.toml` / `crates/desktop/tauri.conf.json` / `.release-please-manifest.json`) と`CHANGELOG.md`を生成する。担当エージェントが対象版の英語ファイルを追加し、**アプリのコードは含めない** (機能は各 `feat`/`fix` PR で CI 済み)。
 
 > [!IMPORTANT]
 > **リリースも確認を取らず自律的に行う。** ただし公開・巻き戻し困難な操作なので、実行前に必ず正しさを検証する (下記「リリース前の正しさ検証」)。検証を飛ばして機械的に進めることはしない。
@@ -216,14 +216,16 @@ GitHub Release本文は利用者が読むため、日本語の変更内容・英
 
 `release.yml` は、`.github/release-please/run.js` からrelease-pleaseを呼ぶ。標準のrelease-pleaseは、`main` にある途中のコミットも1件ずつ読む。マージコミットでマージすると、同じ変更がCHANGELOGに何度も載り、途中の `feat` や `!` で版が上がる。これを、途中のコミットの書き方を縛って防ぐことはしない。同じ場所のプラグイン `merged-pull-requests` が、`main` へマージしたPR1つにつき、タイトル1つだけをrelease-pleaseに渡す。
 
-- **読むもの**: 前のリリースの後に `main` へマージしたPRのタイトル。マージした後にタイトルを直すと、次の実行は直したタイトルを読む
+- **読むもの**: 前のリリースの後に `main` へマージしたPRのタイトル。GitHubのマージ済みのPRの一覧から読むので、ほかのPRがコミットごと引き継いだPRも1件として載る。マージした後にタイトルを直すと、次の実行は直したタイトルを読む
 - **読まないもの**: 途中のコミットと、マージコミットのメッセージ。PRの説明文も、次の項目の2つの行の間を除いて読まない
 - **1つのPRで2つの変更を載せるとき**: PRの説明文に `BEGIN_COMMIT_OVERRIDE` と `END_COMMIT_OVERRIDE` の行を置く。その間に、CHANGELOGへ載せる変更を `fix(core): ...` の形で書く。変更と変更の間は空行を入れる。この場合は、タイトルの代わりに、その中の行を読む
-- **プラグインが設定から外れたとき**: `run.js` は、標準の読み方に戻らずに失敗する
+- **失敗して止まるとき**: プラグインが設定から外れたとき、マージコミットのPRが一覧に無いとき、「型(scope): 要約」の形で読めないタイトルか、`core_commit_standard` の一覧に無い型のタイトルがあるとき。リリースPRは作らず、更新もしない
 
-**検証**: マージの後は、`Release Please` のrunのログで「読んだPR」の行を見て、リリースPRのCHANGELOGにPRの変更が1件だけ載っているかを確かめる。タイトルに型が無いPRと、PRを通さずに入ったコミットは、読まずに警告としてログに出る。
+**検証**: マージの後は、`Release Please` のrunのログで「読んだPR」の行を見て、リリースPRのCHANGELOGにPRの変更が1件だけ載っているかを確かめる。PRを通さずに入ったコミットは、CHANGELOGに載せず、警告としてログに出る。
 
-**復旧**: 抜けたPRや型を間違えたPRがあれば、GitHubでそのPRのタイトルを直し、最新の `Release Please` のrunを `gh run rerun <id>` で流し直す。`main` のコミットは書き換えない。
+**復旧** (リリースPRをマージする前): 読めないPRや型を間違えたPRがあれば、GitHubでそのPRのタイトルを直し、最新の `Release Please` のrunを `gh run rerun <id>` で流し直す。`main` のコミットは書き換えない。
+
+**復旧** (リリースした後): タイトルを直しても、前のリリースより前にマージしたPRは読まれない。その変更は次の版の中身ではないので、次のリリースには載せない。抜けた項目は、`CHANGELOG.md` の該当する版の節に足すPRと、GitHub Releaseの本文の修正で補う。公開した版の番号は変えない。
 
 `.github/release-please/` を変えたら、そこで `npm ci --ignore-scripts && npm test` を流す。`Test release notes` のワークフローも、PRで同じ試験を流す。
 

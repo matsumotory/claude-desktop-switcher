@@ -29,12 +29,13 @@ Must be one of the following:
 - `perf`: A code change that improves performance
 - `test`: Adding missing tests or correcting existing tests
 - `chore`: Changes to the build process or auxiliary tools and libraries such as documentation generation
+- `build`: Changes to the build system or its dependencies
 - `ci`: Changes to GitHub Actions workflows and CI scripts
 - `revert`: Reverting a change that is already on `main`
 
 ### 1.1 リリースへの影響(release-please・超重要)
 
-このリポジトリは release-please で版を管理する。**`fix:` / `feat:` / `perf:` / `revert:` / 破壊的変更(`!` または `BREAKING CHANGE`)のいずれかがタイトルに付いた PR を `main` へマージしたときだけ**リリース PR が起票され、マージすると署名・公証つき DMG をビルドして GitHub Release を切る。`docs:` / `chore:` / `style:` / `refactor:` / `test:` / `ci:` は版を上げず、リリース PR を作らない。
+このリポジトリは release-please で版を管理する。**`fix:` / `feat:` / `perf:` / `revert:` / 破壊的変更(型の後ろの `!`)のいずれかがタイトルに付いた PR を `main` へマージしたときだけ**リリース PR が起票され、マージすると署名・公証つき DMG をビルドして GitHub Release を切る。`docs:` / `chore:` / `style:` / `refactor:` / `test:` / `build:` / `ci:` は版を上げず、リリース PR を作らない。
 
 判断基準は「**出荷するアプリ本体(`crates/`)を変えるか**」であって、概念的に bug fix かどうかではない:
 
@@ -80,7 +81,7 @@ Indicates the area of the codebase the commit affects. Common scopes in this pro
 
 ### 5. Footer (Optional)
 - Reference issue tracker IDs if applicable.
-- Note any BREAKING CHANGES here.
+- Describe a breaking change here. The version comes from the `!` in the PR title, not from this footer (see 1.2).
 
 ## Example
 
