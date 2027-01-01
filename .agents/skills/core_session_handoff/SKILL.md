@@ -5,7 +5,7 @@ description: セッション間の引き継ぎプロトコル。Implementation P
 
 # セッション引き継ぎプロトコル
 
-CSW (Claude Desktop Switcher / Rust + Tauri v2 macOS app) のセッション間引き継ぎ標準。Implementation Plan を git 管理のバトンパスとして使い、`docs/SPECIFICATION.md` / `docs/USER_GUIDE*.md` は完了状態の記録として使う。Plan のライフサイクル全体を本スキルに統合している。
+CSW (Claude Desktop Switcher / Rust + Tauri v2 macOS app) のセッション間引き継ぎ標準。Implementation Plan を git 管理のバトンパスとして使い、`docs/SPECIFICATION.md` / `docs/USER_GUIDE*.md` には、いまの仕様だけを書く。Plan のライフサイクル全体を本スキルに統合している。
 
 ## ドキュメントの役割分担
 
@@ -15,7 +15,7 @@ CSW (Claude Desktop Switcher / Rust + Tauri v2 macOS app) のセッション間�
 | **`docs/SPECIFICATION.md`** | 仕様の現在地（完了状態の正典 / spec canon） | タスク**完了後**に更新 | `docs/` 直下 |
 | **`docs/USER_GUIDE.md` / `USER_GUIDE_EN.md`** | ユーザー向けガイド（完了状態） | タスク**完了後**に更新 | `docs/` 直下 |
 
-> Plan は「次に何をやるか（前方参照）」、SPECIFICATION / USER_GUIDE は「何が完成したか（後方の記録）」。役割を混同しない。`blueprint.md` は存在しない。仕様の正典は必ず `docs/SPECIFICATION.md`。
+> Plan は「次に何をやるか（前方参照）」、SPECIFICATION / USER_GUIDE は「いまの仕様」。役割を混同しない。`blueprint.md` は存在しない。仕様の正典は必ず `docs/SPECIFICATION.md`。
 
 ## Plan の配置と命名規約
 
@@ -58,8 +58,8 @@ related_issues: []         # 関連 Issue 番号（任意）
 | 2. ユーザ Approve | `status: approved` に更新 | ✅ する |
 | 3. PR 作成 | PR 本文に plan へのリンクを貼り、`status: in-progress` に更新 | ✅ する |
 | 4. 実装中の更新 | 必要に応じて plan を更新（変更履歴は git diff で追える） | ✅ する |
-| 5. PR マージ | `status: completed` に、`pr` フィールドに番号確定 | ✅ する |
-| 6. PR Close | `status: rejected` に、末尾に Close 理由を追記 | ✅ する |
+| 5. 実装の完了 | 実装の PR の中で、`docs/SPECIFICATION.md` へ反映し、`status: completed` にして `docs/archived/` へ移す | ✅ する |
+| 6. 見送り | `status: rejected` に、末尾に見送る理由を1〜2文で書き、`docs/archived/` へ移す | ✅ する |
 
 - 「ドラフトだから commit しない」運用はしない。worktree ローカルにのみ置くと worktree 削除で消失し、別セッション・別 PC・別エージェントから参照不能になる。
 - **plan の commit は必ず実装と同じ feature branch に含め、PR で main にマージする。** PR の diff に plan が含まれることで、人間 + Claude のレビュアーが「なぜこの変更が入ったのか」を追える。
@@ -70,7 +70,7 @@ related_issues: []         # 関連 Issue 番号（任意）
 
 次セッションが**読むだけで即着手できる**レベルにする。最低限：
 
-1. **背景・本セッションの完了事項**: コンテキスト復元用の最小限の要約
+1. **背景**: 何が問題で、なぜ要るか。済んだ作業の記録は書かない（コミットと PR に残る）
 2. **ゴール**: ユーザ方針と完了条件
 3. **設計原則**: `CLAUDE.md` および既存スキルから適用するルール（特にセキュリティ・プライバシー・倫理を利便性と引き換えにしない、を明記）
 4. **タスク詳細**:
