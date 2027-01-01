@@ -179,10 +179,10 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
 `main` の branch protection は `enforce_admins:false` なので `--admin` で押し込むことは可能だが、**使わない**。必須の検査を通さずにリリースすることになる。代わりに必須チェックを実際に走らせてから通常マージする:
 
 1. `git fetch origin release-please--branches--main`
-2. worktreeを切り、releaseブランチ (`release-please--branches--main`) に対象版の英語ファイルを追加してpushする。下の「リリースノートの日英併記」の形式を守り、manifestとCHANGELOGの版に合わせる。この実ユーザーのpushで必須チェックも発火する。
+2. worktreeを切り、releaseブランチ (`release-please--branches--main`) に `git merge origin/main --no-edit` でmainを取り込み、対象版の英語ファイルを追加してpushする。release-pleaseは、リリースPRの本文が変わらないとブランチを更新しないので、後から `docs` のPRが入ると、ブランチがmainより遅れる。遅れたままマージすると、リリースの前の確認で止まる。下の「リリースノートの日英併記」の形式を守り、manifestとCHANGELOGの版に合わせる。この実ユーザーのpushで必須チェックも発火する。
    (CI ワークフローは `on: pull_request` で paths フィルタが無いため、実ユーザーの push が `synchronize` で必須チェックを発火させる。取りこぼした CHANGELOG エントリがあればこの commit で追記してもよい。)
 3. `gh pr checks <PR番号>` で 4 チェックが全 green・`mergeStateStatus` が `CLEAN` になるのを待つ。
-4. `gh pr merge <PR番号> --merge` (**`--admin` なし**)。
+4. マージの直前に、ブランチがmainを含むことを `git fetch origin && git merge-base --is-ancestor origin/main origin/release-please--branches--main` で確かめる。失敗したら2に戻る。続けて `gh pr merge <PR番号> --merge` でマージする (**`--admin` なし**)。
 5. マージ後の後始末 (worktree/branch 撤去、primary で `git pull origin main`)。
 
 ### リリースの前に検査の結果を確かめる仕組み
@@ -199,7 +199,11 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
    (gitleaksは、mainへのpushで、このコミットに流れている)
 3. 全部合格したら、失敗した `Release Please` のrunを `gh run rerun <id>` で流し直し、検査のためのブランチを消す
 
-検査に落ちたら、そのリリースを取りやめる。リリースPRのマージを `git revert -m 1 <マージコミット>` で戻すPRと、不具合を直すPRをmainに入れ、リリースPRから `autorelease: pending` のラベルを外す。次の実行が、同じ変更と直しを入れたリリースPRを作り直す。
+検査に落ちたら、そのリリースを取りやめる。
+
+1. リリースPRのマージを `git revert -m 1 <マージコミット>` で戻すPRを入れる。タイトルは `chore(release): X.Y.Zのリリースを取りやめる` にする。`revert:` にするとCHANGELOGに載り、GitHubのRevertのボタンが付ける `Revert "..."` は読めずに止まる
+2. 不具合を直すPRを入れる
+3. リリースPRから `autorelease: pending` のラベルを外し、その後で、最新の `Release Please` のrunを `gh run rerun <id>` で流し直す。外す前の実行は、取りやめたリリースで止まっている。流し直すと、同じ変更と直しを入れたリリースPRを作り直す
 
 ### マージ後のリリースビルド監視
 
@@ -236,7 +240,7 @@ GitHub Release本文は利用者が読むため、日本語の変更内容・英
 - **読むもの**: 前のリリースの後に `main` へマージしたPRのタイトル。GitHubのマージ済みのPRの一覧から読むので、ほかのPRがコミットごと引き継いだPRも1件として載る。マージした後にタイトルを直すと、次の実行は直したタイトルを読む
 - **読まないもの**: 途中のコミットと、マージコミットのメッセージ。PRの説明文も、次の項目の2つの行の間を除いて読まない
 - **1つのPRで2つの変更を載せるとき**: PRの説明文に、`BEGIN_COMMIT_OVERRIDE` だけの行と `END_COMMIT_OVERRIDE` だけの行を置く。片方しか無いときと、文の途中にこの語があるときは、読まない。書式の例としてコードブロックの中に書いたときは、読む。その間に、CHANGELOGへ載せる変更を `fix(core): ...` の形で書く。変更と変更の間は空行を入れる。この場合は、タイトルの代わりに、その中の行を読む
-- **失敗して止まるとき**: プラグインが設定から外れたとき、マージコミットのPRが一覧に無いとき、「型(scope): 要約」の形で読めないタイトルか、`core_commit_standard` の一覧に無い型のタイトルがあるとき。リリースPRは作らず、更新もしない。止まっている間は、前に作ったリリースPRをマージしない
+- **失敗して止まるとき**: プラグインが設定から外れたとき、マージコミットのPRが一覧に無いとき、「型(scope): 要約」の形で読めないタイトルか、`core_commit_standard` の一覧に無い型のタイトルがあるとき。タイトルは、PRを開いたときと直したときに、`PR title` のワークフローが同じ関数で確かめる。ほかのPRのコミットを引き継ぐときは、引き継ぐ元のPRのタイトルも読める形にする。元のPRも、コミットがmainに入った時点でマージ済みになり、タイトルを読まれる。リリースPRは作らず、更新もしない。止まっている間は、前に作ったリリースPRをマージしない
 
 **検証**: マージの後は、`Release Please` のrunのログで「読んだPR」の行を見て、リリースPRのCHANGELOGにPRの変更が1件だけ載っているかを確かめる。PRを通さずに入ったコミットは、CHANGELOGに載せず、警告としてログに出る。
 

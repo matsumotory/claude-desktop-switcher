@@ -1,0 +1,34 @@
+name: PR title
+
+# The version and the changelog come from the titles of merged PRs. A title that
+# release-please cannot read stops the release workflow after the merge, so check it
+# while the PR is open. "edited" covers changes to the title and the description;
+# "synchronize" keeps a result on the latest commit.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: PR title is readable for the changelog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install release-please
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: .github/release-please
+      - name: Read the title with the same parser as the release
+        run: node .github/release-please/check-title.js
