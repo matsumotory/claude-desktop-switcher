@@ -10,6 +10,7 @@
 # diff for it by default, and a conflict resolution can add text that no branch commit
 # contains. --diff-merges=first-parent would repeat every change of main in each PR that
 # merges main, under a new commit, so that an entry in .gitleaksignore would not match.
+# A merge with three or more parents has no such diff: git warns, and the scan fails.
 set -euo pipefail
 
 before="$1"
