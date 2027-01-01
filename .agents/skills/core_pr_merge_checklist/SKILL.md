@@ -211,7 +211,7 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
 
 - [ ] `gh run view <id>` で全ジョブ green を確認する。
 - [ ] `gh release view vX.Y.Z` で Release が draft/prerelease でなく、`*_universal.dmg` と `csw` が添付されていることを確認する。
-- [ ] 署名・公証やアセット添付が落ちたら green になるまでデバッグする (成功を仮定しない)。リリースは作られたのに、DMG、`csw`、SBOMのどれかが無いときは、`gh workflow run release.yml --ref main -f tag=vX.Y.Z` で作り直す。タグの中身をビルドして添付し、同じ名前のファイルを置き換える。リリースもリリースPRも作らない。
+- [ ] 署名・公証やアセット添付が落ちたら green になるまでデバッグする (成功を仮定しない)。リリースは作られたのに、DMG、`csw`、SBOMのどれかが無いときは、`gh workflow run release.yml --ref main -f tag=vX.Y.Z` で作り直す。タグの中身をビルドして添付し、同じ名前のファイルを置き換える。リリースもリリースPRも作らない。全部のジョブが通るのは、英語の変更内容のファイルがあるv0.24.7以降である。それより前の版では、リリースノートのジョブが、本文を書き換える前に失敗する。
 - [ ] DMG と `csw` バイナリを実際にダウンロードして署名・公証・staple を実機検証する (`stapler validate` / `spctl` / `codesign --verify --deep --strict` + hardened runtime。CLI バイナリは `spctl -t exec` が "not an app" と返るのが正常)。「ジョブ green = 公証済み」と仮定しない。
 
 ### リリースノートの日英併記 (ユーザー向け面・必須)
