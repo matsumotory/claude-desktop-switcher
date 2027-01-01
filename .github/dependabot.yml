@@ -21,3 +21,14 @@ updates:
       cargo:
         patterns:
           - "*"
+
+  # Keep release-please, which release.yml runs, updated. Group all npm bumps
+  # into a single weekly PR.
+  - package-ecosystem: "npm"
+    directory: "/.github/release-please"
+    schedule:
+      interval: "weekly"
+    groups:
+      release-please:
+        patterns:
+          - "*"

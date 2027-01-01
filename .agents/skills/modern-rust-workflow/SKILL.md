@@ -19,7 +19,7 @@ This skill defines the workflow and coding standards for developing Rust applica
 * **Workspace inheritance:** Always use workspace-level dependencies in the root `Cargo.toml` (`[workspace.dependencies]`) and reference them in member crates (`{ workspace = true }`) to ensure version consistency.
 
 ### 4. Semantic Commits & Trunk-Based Development
-* **Semantic Pull Requests:** All commit messages must follow conventional commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`). This is critical for automated versioning tools like `Release Please`.
+* **Semantic Pull Requests:** PR titles and commit messages follow conventional commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`). `Release Please` derives the version and the changelog from the titles of merged PRs, not from the commits inside them (see `core_commit_standard` 1.2).
 * **Short-Lived Feature Branches:** Work on short-lived topic branches that merge quickly via PR — never push directly to `main` (branch protection forbids it; see CLAUDE.md Branch Strategy Enforcement). Avoid long-running divergence. Hide unfinished features behind feature flags (`#[cfg(feature = "unstable")]`).
 
 ## Anti-Patterns

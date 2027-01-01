@@ -29,10 +29,13 @@ Must be one of the following:
 - `perf`: A code change that improves performance
 - `test`: Adding missing tests or correcting existing tests
 - `chore`: Changes to the build process or auxiliary tools and libraries such as documentation generation
+- `build`: Changes to the build system or its dependencies
+- `ci`: Changes to GitHub Actions workflows and CI scripts
+- `revert`: Reverting a change that is already on `main`
 
 ### 1.1 リリースへの影響(release-please・超重要)
 
-このリポジトリは release-please で版を管理する。**`fix:` / `feat:` / 破壊的変更(`!` または `BREAKING CHANGE`)のいずれかが `main` に入ったときだけ**リリース PR が起票され、マージすると署名・公証つき DMG をビルドして GitHub Release を切る。`docs:` / `chore:` / `style:` / `refactor:` / `perf:` / `test:` / `ci:` は版を上げず、リリース PR を作らない。
+このリポジトリは release-please で版を管理する。**`fix:` / `feat:` / `perf:` / `revert:` / 破壊的変更(型の後ろの `!`)のいずれかがタイトルに付いた PR を `main` へマージしたときだけ**リリース PR が起票され、マージすると署名・公証つき DMG をビルドして GitHub Release を切る。`docs:` / `chore:` / `style:` / `refactor:` / `test:` / `build:` / `ci:` は版を上げず、リリース PR を作らない。
 
 判断基準は「**出荷するアプリ本体(`crates/`)を変えるか**」であって、概念的に bug fix かどうかではない:
 
@@ -45,6 +48,16 @@ Must be one of the following:
 - `docs(website): 技術コラムを平易な説明文に書き直す`(LP のみ → リリースされない)
 - `docs: USER_GUIDE に環境切替の手順を追記する`(docs のみ → リリースされない)
 - `fix(core): プロファイル名検証で日本語を許可する`(アプリ変更 → リリース対象)
+
+### 1.2 PRのタイトルと途中のコミット
+
+PRはマージコミットでマージするので、途中のコミットも `main` に残る。版とCHANGELOGは、`main` へマージした**PRのタイトル**から作る。例外は、説明文に上書きの行 (`BEGIN_COMMIT_OVERRIDE`) を書いたPRだけで、`core_pr_merge_checklist` の「版とCHANGELOGの作り方」節に書いてある。上の1.1で選ぶ型は、PRのタイトルの型である。
+
+- **PRのタイトル**: PRの全体で利用者に届く変更の型を付ける。不具合の修正と新しい機能の両方が届くなら `feat` にする。破壊的変更は、`feat(core)!:` のように型の後ろに `!` を付ける。説明文に `BREAKING CHANGE:` と書いただけでは、版は上がらない
+- **途中のコミット**: そのコミットで行ったことの型をそのまま付ける。同じPRの中で自分が入れた不具合を直したコミットも `fix` でよい。版にもCHANGELOGにも影響しない
+- **履歴を整理しない**: コミットした後は、pushの前でも、amend、rebase、resetで書き換えない。直しは次のコミットで足す。書き換えると、試した方法、間違えた箇所、直した順番が `git log` から読めなくなる。書き換えてよいのは、シークレットのように公開できないものが入ったときだけである
+
+仕組みと、PRが抜けたときの直し方は、`core_pr_merge_checklist` の「版とCHANGELOGの作り方」節に書いてある。
 
 ### 2. Scope (Optional but Recommended)
 Indicates the area of the codebase the commit affects. Common scopes in this project:
@@ -68,7 +81,7 @@ Indicates the area of the codebase the commit affects. Common scopes in this pro
 
 ### 5. Footer (Optional)
 - Reference issue tracker IDs if applicable.
-- Note any BREAKING CHANGES here.
+- Describe a breaking change here. The version comes from the `!` in the PR title, not from this footer (see 1.2).
 
 ## Example
 
@@ -79,7 +92,7 @@ user onboarding and integrate them into the login screen.
 ```
 
 ## Agent Instructions
-When you are asked to commit changes, ALWAYS reference this skill and follow the format precisely. If committing multiple diverse changes, try to group them logically or use `feat(core)` / `chore(all)` if they span the entire project.
+When you are asked to commit changes, ALWAYS reference this skill and follow the format precisely. Put only changes that one reason explains into one commit, and split changes with different reasons into separate commits, even when they touch the same file. Every commit stays on `main`, so the reason for each change and the order of the fixes can be read later from `git log`.
 
 **CRITICAL RULE FOR THE AGENT (Claude Code):**
 1. All commit subjects and bodies MUST be written in **Japanese (日本語)**, regardless of the prompt language. The `<type>(<scope>)` prefix remains in English.

@@ -1,6 +1,6 @@
 ---
 name: core_pr_merge_checklist
-description: PR をマージする際のレビュー・マージ実行チェックリスト (Rust + Tauri v2 / CSW)。スコープ外変更・安全装置の格下げ・テスト負債・高リスクインフラファイル改変を検出し、CI green を確認したうえで自律的に squash merge する手順を定義する。
+description: PR をマージする際のレビュー・マージ実行チェックリスト (Rust + Tauri v2 / CSW)。スコープ外変更・安全装置の格下げ・テスト負債・高リスクインフラファイル改変を検出し、CI green を確認したうえで自律的にマージコミットでマージする手順を定義する。
 ---
 
 # PR マージチェックリスト
@@ -116,19 +116,21 @@ PR の diff を端から端まで確認
 ## マージ実行手順 (自律)
 
 > [!IMPORTANT]
-> **CI が green になったら、確認を取らず自律的に squash merge する** (ユーザー standing rule)。意味のない確認で止まらない。
+> **CI が green になったら、確認を取らず自律的にマージする**。条件を先に決めてあるので、マージのたびに確認しない。
+> マージコミット (`--merge`) でマージし、squashとrebaseは使わない。squashはブランチのコミットを1つにつぶすので、途中の変更の理由、直した順番、試して採らなかった方法が、mainの `git log` から辿れなくなる。PRごとに1件で読むときは `git log --first-parent`、PRの全体を戻すときは `git revert -m 1 <マージコミット>` を使う。
 
 1. worktree で head ブランチを checkout する
 2. `git merge origin/main --no-edit` で最新 main を取り込む
 3. マージ後の diff を再レビューし、**想定外の大量削除 / コンフリクト解決ミスが無いか**確認する
 4. `git push`
 5. CI が全ジョブ green になるまで待つ (`gh pr checks <num>` を監視。green を待たずにマージしない)
-6. `gh pr merge <PR番号> --squash --subject "<type>(<scope>): <要約>" --body "<装飾なしの本文>"`
-   - **`fix:` と `feat:` の PR は、件名と本文を必ず指定する。** 指定しないと PR の本文がそのままコミットメッセージになる。本文のバッククォートや引用符があると、release-please がそのコミットを読み落とし、CHANGELOG とリリース PR から抜けることがある (詳しくは末尾の「squash マージのメッセージが release-please のパースを壊す」)。装飾のある説明は GitHub の PR の本文にだけ置く
+6. PRのタイトルの型が、PRの全体で利用者に届く変更と合っているかを確かめる。版とCHANGELOGは、このタイトルから作る (`core_commit_standard` の1.1と1.2)。説明文に `BEGIN_COMMIT_OVERRIDE` の行があれば、タイトルの代わりに、`END_COMMIT_OVERRIDE` の行までの中身から作るので、その中身も確かめる。外部の人のPRでも同じに働く
+7. `gh pr merge <PR番号> --merge` でマージする。マージコミットの件名と本文は、リポジトリの設定で、PRのタイトルと説明文になる
+   - **`--subject` と `--body` は渡さない。** タイトルをコマンドに書き写すと、タイトルの中のバッククォートや `$(...)` を、マージする人のシェルが実行する
    - **`--admin` / `--no-verify` は使わない** (保護・検証をバイパスしない)
    - **`--delete-branch` は付けない**
-7. マージ後、primary checkout で `git pull origin main` してローカル main を同期する
-8. 作業 worktree を `git worktree remove` で片付ける
+8. マージ後、primary checkout で `git pull origin main` してローカル main を同期する
+9. 作業 worktree を `git worktree remove` で片付ける
 
 ### 文言/コピー変更の自律マージゲート
 
@@ -151,7 +153,7 @@ PR の一部だけが有用な場合:
 
 ## リリース PR (release-please) のマージ
 
-`fix:` / `feat:` / 破壊的変更が main に入ると、release-please が `chore(main): release X.Y.Z` という PR を自動起票する。これは版更新 (`Cargo.toml` / `crates/desktop/tauri.conf.json` / `.release-please-manifest.json`) と`CHANGELOG.md`を生成する。担当エージェントが対象版の英語ファイルを追加し、**アプリのコードは含めない** (機能は各 `feat`/`fix` PR で CI 済み)。
+タイトルに `fix:` / `feat:` / `perf:` / `revert:` / 破壊的変更の `!` が付いた PR を main へマージすると、release-please が `chore(main): release X.Y.Z` という PR を自動起票する。これは版更新 (`Cargo.toml` / `crates/desktop/tauri.conf.json` / `.release-please-manifest.json`) と`CHANGELOG.md`を生成する。担当エージェントが対象版の英語ファイルを追加し、**アプリのコードは含めない** (機能は各 `feat`/`fix` PR で CI 済み)。
 
 > [!IMPORTANT]
 > **リリースも確認を取らず自律的に行う。** ただし公開・巻き戻し困難な操作なので、実行前に必ず正しさを検証する (下記「リリース前の正しさ検証」)。検証を飛ばして機械的に進めることはしない。
@@ -161,6 +163,8 @@ PR の一部だけが有用な場合:
 release PR をマージする前に以下を必ず検証する。「ジョブが green だった」だけでは正しさの証明にならない。
 
 - [ ] release PR の版更新 (`Cargo.toml` / `tauri.conf.json` / `.release-please-manifest.json`) と `CHANGELOG.md` が、対象コミットを正しく反映しているか。
+- [ ] `CHANGELOG.md` に、同じ変更が二重に載っていないか、`feat` `fix` `perf` `revert` のPRが抜けていないか。最新の `Release Please` のrunのログにある「読んだPR」の行と照らす。ほかのPRがコミットごと引き継いだPRも、この行に出る (`git log --first-parent` には出ない)。
+- [ ] 最新の `Release Please` のrunが成功しているか。失敗している間のリリースPRは、古い内容のまま残っている。そのままマージすると、後から入ったPRが、どの版のCHANGELOGにも載らない。先にrunを成功させる。
 - [ ] 版の semver 昇格が妥当か (`feat` → minor, `fix` → patch, 破壊的変更 → major)。
 - [ ] release PR が直近の main の内容を取り込んでいるか (`release.yml` の実行成功・PR の `updatedAt` を確認)。
 
@@ -172,13 +176,13 @@ release PR をマージする前に以下を必ず検証する。「ジョブが
 
 ### 正しい手順 (`--admin` を使わない)
 
-`main` の branch protection は `enforce_admins:false` なので `--admin` で押し込むことは可能だが、**使わない** (standing rule、auto モードの classifier もブロックする)。代わりに必須チェックを実際に走らせてから通常マージする:
+`main` の branch protection は `enforce_admins:false` なので `--admin` で押し込むことは可能だが、**使わない**。必須の検査を通さずにリリースすることになる。代わりに必須チェックを実際に走らせてから通常マージする:
 
 1. `git fetch origin release-please--branches--main`
 2. worktreeを切り、releaseブランチ (`release-please--branches--main`) に対象版の英語ファイルを追加してpushする。下の「リリースノートの日英併記」の形式を守り、manifestとCHANGELOGの版に合わせる。この実ユーザーのpushで必須チェックも発火する。
    (CI ワークフローは `on: pull_request` で paths フィルタが無いため、実ユーザーの push が `synchronize` で必須チェックを発火させる。取りこぼした CHANGELOG エントリがあればこの commit で追記してもよい。)
 3. `gh pr checks <PR番号>` で 4 チェックが全 green・`mergeStateStatus` が `CLEAN` になるのを待つ。
-4. `gh pr merge <PR番号> --squash` (**`--admin` なし**、`--subject "chore(main): release X.Y.Z"` でメッセージを明示)。
+4. `gh pr merge <PR番号> --merge` (**`--admin` なし**)。
 5. マージ後の後始末 (worktree/branch 撤去、primary で `git pull origin main`)。
 
 ### マージ後のリリースビルド監視
@@ -202,29 +206,29 @@ GitHub Release本文は利用者が読むため、日本語の変更内容・英
 - [ ] `Verify release notes`は人やPATによる公開・編集時の追加ガードとして残す。GITHUB_TOKENによる編集で発火しなくても、本文を更新するジョブ自身が空でない英語節と書き戻した本文の一致を必須にする。
 - **tauri-actionにtagNameを戻さない。** 既存リリース本文を空で上書きした過去の原因である。ビルドとアセット添付を本文更新から分離し、本文は最後に書く。
 
-技術背景 (squash とメッセージのパース注意) は個人メモリ `release-please-squash-parse-pitfall` / `autonomous-merge-after-ci` も参照。
+版とCHANGELOGをPRのタイトルから作る仕組みは、末尾の「版とCHANGELOGの作り方」節を参照。
 
 
 ## 追記: 自律マージ・release-please・CI 課金
 
-このセクションは、上記の手順を運用する際に踏み外しやすい 2 点 (squash メッセージのパース事故 / macOS CI の課金事故) を規則として補う。マージ実行そのものの手順は「マージ実行手順 (自律)」節、release PR の扱いは「リリース PR (release-please) のマージ」節を一次情報とする。
+このセクションは、上記の手順を運用する際に踏み外しやすい 2 点 (版とCHANGELOGの作り方 / macOS CI の課金事故) を規則として補う。マージ実行そのものの手順は「マージ実行手順 (自律)」節、release PR の扱いは「リリース PR (release-please) のマージ」節を一次情報とする。
 
-### squash マージのメッセージが release-please のパースを壊す
+### 版とCHANGELOGの作り方
 
-squash マージは、PR のタイトルと本文をそのまま `main` の commit メッセージにする。この commit メッセージは release-please が Conventional Commits としてパースし、CHANGELOG とリリース PR を生成する入力になる。したがって PR 本文に装飾的な markdown が含まれると、パーサが壊れてその commit が changelog / release から取りこぼされ、最悪の場合リリース PR が 1 件も起票されない。
+`release.yml` は、`.github/release-please/run.js` からrelease-pleaseを呼ぶ。標準のrelease-pleaseは、`main` にある途中のコミットも1件ずつ読む。マージコミットでマージすると、同じ変更がCHANGELOGに何度も載り、途中の `feat` や `!` で版が上がる。これを、途中のコミットの書き方を縛って防ぐことはしない。同じ場所のプラグイン `merged-pull-requests` が、`main` へマージしたPR1つにつき、タイトル1つだけをrelease-pleaseに渡す。
 
-壊す要因になる装飾:
+- **読むもの**: 前のリリースの後に `main` へマージしたPRのタイトル。GitHubのマージ済みのPRの一覧から読むので、ほかのPRがコミットごと引き継いだPRも1件として載る。マージした後にタイトルを直すと、次の実行は直したタイトルを読む
+- **読まないもの**: 途中のコミットと、マージコミットのメッセージ。PRの説明文も、次の項目の2つの行の間を除いて読まない
+- **1つのPRで2つの変更を載せるとき**: PRの説明文に、`BEGIN_COMMIT_OVERRIDE` だけの行と `END_COMMIT_OVERRIDE` だけの行を置く。片方しか無いときと、文の途中にこの語があるときは、読まない。書式の例としてコードブロックの中に書いたときは、読む。その間に、CHANGELOGへ載せる変更を `fix(core): ...` の形で書く。変更と変更の間は空行を入れる。この場合は、タイトルの代わりに、その中の行を読む
+- **失敗して止まるとき**: プラグインが設定から外れたとき、マージコミットのPRが一覧に無いとき、「型(scope): 要約」の形で読めないタイトルか、`core_commit_standard` の一覧に無い型のタイトルがあるとき。リリースPRは作らず、更新もしない。止まっている間は、前に作ったリリースPRをマージしない
 
-- バッククォート (`` ` ``) で囲んだ inline code
-- コマンド置換 `$(...)` やバッククォート実行構文
-- 引用符 (`"` / `'`) を含む一行
-- 三連バッククォートのコードブロック
+**検証**: マージの後は、`Release Please` のrunのログで「読んだPR」の行を見て、リリースPRのCHANGELOGにPRの変更が1件だけ載っているかを確かめる。PRを通さずに入ったコミットは、CHANGELOGに載せず、警告としてログに出る。
 
-規則:
+**復旧** (リリースPRをマージする前): 読めないPRや型を間違えたPRがあれば、GitHubでそのPRのタイトルを直し、最新の `Release Please` のrunを `gh run rerun <id>` で流し直す。`main` のコミットは書き換えない。
 
-- **予防**: リリースに関わる (`fix:` / `feat:` / 破壊的変更を含む) PR を squash するときは、commit メッセージを本文まかせにしない。`gh pr merge <PR番号> --squash --subject "<type>(<scope>): <要約>" --body "<装飾なしの本文>"` で Conventional Commits に沿ったクリーンなメッセージを明示する。装飾つきの詳しい説明を残したいときは、GitHub 上の PR 本文にだけ置き、commit メッセージには持ち込まない。
-- **検証**: マージ後は release-please のワークフローが起票したリリース PR を確認し、対象の commit が CHANGELOG に反映されているかを見る。反映されていなければパース事故を疑う。
-- **復旧**: 取りこぼしが起きたら、クリーンなメッセージの `fix:` commit を 1 本足してリリース PR を起票させ、取りこぼした変更点を `CHANGELOG.md` に手動で追記する。壊れた commit を書き換えるのではなく、正しい入力を 1 本足して前に進める。
+**復旧** (リリースした後): タイトルを直しても、前のリリースより前にマージしたPRは読まれない。その変更は次の版の中身ではないので、次のリリースには載せない。抜けた項目は、`CHANGELOG.md` の該当する版の節に足すPRと、GitHub Releaseの本文の修正で補う。公開した版の番号は変えない。
+
+`.github/release-please/` を変えたら、そこで `npm ci --ignore-scripts && npm test` を流す。`Test release notes` のワークフローも、PRで同じ試験を流す。
 
 ### macOS CI runner の課金と一律失敗の切り分け
 
