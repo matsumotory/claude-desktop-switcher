@@ -78,7 +78,7 @@ LP (`website/`) のプレビューは Claude の launch 機能で `.claude/launc
 - **ブランチ戦略**: `main` への直接 push は禁止。`feat/*` `fix/*` `docs/*` `refactor/*` のトピックブランチで作業し、CI (Test ワークフロー) が緑になってから PR 経由でマージする。
 - **コミット規約**: [.agents/skills/core_commit_standard/SKILL.md](.agents/skills/core_commit_standard/SKILL.md) に従う (Conventional Commits、subject/body は日本語)。
 - **コミットとPRは、行ったことの記録として重ねる**：途中のコミットは、後から整理しない。整理すると、試した方法、間違えた箇所、直した順番が`git log`から読めなくなる。
-  - コミットした後は、pushの前でも、amend・rebase・resetで書き換えたり、まとめ直したりしない。force-pushもしない。直しは次のコミットで足し、`main`は`git merge`で取り込む。
+  - コミットした後は、pushの前でも、amend・rebase・resetで書き換えたり、まとめ直したりしない。force-pushもしない。直しは次のコミットで足し、`main`は`git merge origin/main --no-edit`で取り込む。
   - 途中のコミットを1つにつぶすsquashマージは使わない。マージの手順は`core_pr_merge_checklist`に従う。
   - 1つのコミットと1つのPRには、1つの理由で説明でき、単独で元に戻せる変更だけを入れる。コードとそのテストのように、片方だけでは成り立たないものは分けない。
   - 試して採らなかった方法、途中の失敗、その直し方も、理由と一緒にコミットの本文に残す。
