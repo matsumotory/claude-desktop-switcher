@@ -39,6 +39,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/test_ja_spacing.py
 
+      # The reminder hook reads the JSON that Claude Code passes on stdin. Without a test,
+      # a hook that reads nothing looks the same as one with nothing to say.
+      - name: Test the skill reminder hook
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/test_skill_first_reminder.py
+
       - name: Check spacing, colons, question marks and exclamation marks in Japanese text
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/ja_spacing.py --check
