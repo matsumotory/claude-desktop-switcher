@@ -72,8 +72,8 @@ class FakeRepository {
       for (let i = 0; i < list.length; i += repo.pageSize) yield {data: list.slice(i, i + repo.pageSize)};
     }
     const listCommits = () => pages(repo.commits);
-    // 引数の既定は、GitHubのAPIと同じ (開いているPRを、作った順の新しい側から)
-    const list = async function* ({base, state = 'open', sort = 'created', direction = 'desc'}) {
+    // 引数の既定は、GitHubのAPIと同じ。sortを渡すと古い順、渡さないと作った順の新しい側からになる
+    const list = async function* ({base, state = 'open', sort, direction = sort ? 'asc' : 'desc'}) {
       const key = pr => (sort === 'updated' ? pr.updated_at : String(pr.number).padStart(6, '0'));
       for (let page = 0; page === 0 || page * repo.pageSize < repo.pulls.length; page++) {
         // ページごとに、その時点の並びから切り出す
@@ -234,18 +234,21 @@ test('前のリリースのPRに後からコメントが付いても、その後
 });
 
 test('一覧を読む間に更新されたPRも、落とさず、二重にも載せない', async () => {
-  const repo = new FakeRepository();
-  repo.pageSize = 2;
-  const oldest = repo.merge('feat: いちばん古い機能');
-  for (let i = 2; i <= 5; i++) repo.merge(`fix: 直し${i}`);
-  let done = false;
-  repo.afterPage = () => {
-    if (!done) oldest.updated_at = repo.tick();
-    done = true;
-  };
-  const {version, entries} = await repo.next();
-  assert.equal(version, '0.26.0');
-  assert.equal(entries.length, 5);
+  // リリースのPRを含めて、ちょうど2ページになる数と、3ページになる数で試す
+  for (const count of [3, 5]) {
+    const repo = new FakeRepository();
+    repo.pageSize = 2;
+    const oldest = repo.merge('feat: いちばん古い機能');
+    for (let i = 2; i <= count; i++) repo.merge(`fix: 直し${i}`);
+    let done = false;
+    repo.afterPage = () => {
+      if (!done) oldest.updated_at = repo.tick();
+      done = true;
+    };
+    const {version, entries} = await repo.next();
+    assert.equal(version, '0.26.0');
+    assert.equal(entries.length, count);
+  }
 });
 
 test('一覧が読むたびに変わり続けたら止まる', async () => {
