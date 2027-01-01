@@ -29,6 +29,8 @@ Must be one of the following:
 - `perf`: A code change that improves performance
 - `test`: Adding missing tests or correcting existing tests
 - `chore`: Changes to the build process or auxiliary tools and libraries such as documentation generation
+- `ci`: Changes to GitHub Actions workflows and CI scripts
+- `revert`: Reverting a change that is already on `main`
 
 ### 1.1 リリースへの影響(release-please・超重要)
 
@@ -52,15 +54,16 @@ PRはマージコミットでマージするので、PRの中の途中のコミ�
 
 | 書く場所 | 件名 | 例 |
 |---|---|---|
-| PRのタイトル (マージコミットの件名) | 1の型のどれか。リリースする変更なら `feat` か `fix` | `fix(core): 起動中の環境の削除を拒否する` |
-| 途中のコミットのうち、アプリの動作を変えるもの | 型を付けず、scopeと要約だけ | `core: 削除の前に起動中かどうかを調べる` |
-| 途中のコミットのうち、それ以外 | `docs` `test` `refactor` `style` `chore` `ci` | `test(core): 起動中の環境を削除する試験を足す` |
+| PRのタイトル (マージコミットの件名) | 1の型のどれか。リリースする変更なら `feat` `fix` `perf` `revert` のどれか | `fix(core): 起動中の環境の削除を拒否する` |
+| 途中のコミットのうち、`crates/` を変え、`refactor` `style` `test` に当たらないもの。機能の一部になる関数の追加、性能の改善、途中のコミットの取り消しも含む | 型を付けず、scopeと要約だけ | `core: 削除の前に起動中かどうかを調べる` |
+| 途中のコミットのうち、それ以外 | `docs` `test` `refactor` `style` `chore` `ci` のどれか | `test(core): 起動中の環境を削除する試験を足す` |
 
 - 途中のコミットには、`feat` `fix` `perf` `revert` の型、`!`、`BREAKING CHANGE:`、`Release-As:` を書かない。書くと、CHANGELOGに同じ変更が二重に載るか、途中の `feat` で `fix` のPRがminorに上がるか、途中の `!` でmajorに上がる。PRの中だけで起きて直した不具合も、利用者に届いた不具合の修正としてCHANGELOGに載る
+- 型を付けない件名では、scopeを必ず書く。2つ以上のcrateにまたがるときは、主に変えたcrateのscopeを書く
 - コミットが1つだけのPRでは、そのコミットの件名がPRのタイトルの初期値になる。タイトルは、型を付けて書き直す
 - 途中のコミットにだけ `fix` を付け、PRのタイトルに付けない形は採らない。release-pleaseはコミットを日時の新しい順に読み、最後のリリースのコミットで止まる。リリースより前に作ったコミットを、リリースの後にマージすると、そのコミットは読まれず、CHANGELOGから抜ける
 
-マージの前の確かめ方と、混ざっていたときの対処は、`core_pr_merge_checklist` の「release-pleaseが読むコミット」節に書いてある。
+マージの前に確かめるコマンドは `core_pr_merge_checklist` の「マージ実行手順 (自律)」節に、混ざっていたときの対処は同じ文書の「release-pleaseが読むコミット」節に書いてある。
 
 ### 2. Scope (Optional but Recommended)
 Indicates the area of the codebase the commit affects. Common scopes in this project:

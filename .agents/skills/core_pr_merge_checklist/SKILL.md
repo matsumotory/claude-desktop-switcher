@@ -122,31 +122,30 @@ PR の diff を端から端まで確認
 1. worktree で head ブランチを checkout する
 2. `git merge origin/main --no-edit` で最新 main を取り込む
 3. マージ後の diff を再レビューし、**想定外の大量削除 / コンフリクト解決ミスが無いか**確認する
-4. `git push`
-5. CI が全ジョブ green になるまで待つ (`gh pr checks <num>` を監視。green を待たずにマージしない)
-6. 途中のコミットに、release-pleaseが読む型が混ざっていないかを確かめる。次のコマンドが何も出力しなければよい。出力があれば、末尾の「release-pleaseが読むコミット」節の対処に従う
+4. 途中のコミットに、release-pleaseが読む型が混ざっていないかを確かめる。次のコマンドが何も出力しなければよい。出力があれば、末尾の「release-pleaseが読むコミット」節の対処に従う。pushした後は件名を直せないので、ブランチを最初にpushする前にも流す
 
    ```bash
    git log --no-merges --format='%h %s%n%b' origin/main..HEAD | grep -nE '^([0-9a-f]{7,} )?(feat|fix|perf|revert)(\(.*\))?!?:|^[0-9a-f]{7,} [^ ]+!:|^BREAKING CHANGE:|BREAKING-CHANGE:|^Release-As:'
    ```
 
-7. PRのタイトルと説明文を、マージコミットの件名と本文にしてマージする
+5. `git push`
+6. CI が全ジョブ green になるまで待つ (`gh pr checks <num>` を監視。green を待たずにマージしない)
+7. PRの説明文を、release-pleaseが正しく読めるかを確かめる。読めないと、そのPRの変更がCHANGELOGとリリースPRから抜ける。型が `docs` のPRでも、説明文の行が別の変更として読まれることがあるので、全部のPRで流す。次のコマンドが行を出力したら、その行を書き直す。`BREAKING CHANGE:` の行は、破壊的変更の説明として書いたものなら残してよい。避ける書き方は、末尾の「release-pleaseが読むコミット」節に書いてある
+
+   ```bash
+   gh pr view <PR番号> --json body --jq .body | tr -d '\r' | grep -nE '^[^[:space:]()]+\([^()]*(\(|$)|^(feat|fix|perf|revert)(\(.*\))?!?:|^BREAKING CHANGE:|BREAKING-CHANGE:|^Release-As:'
+   ```
+
+8. PRのタイトルと説明文を、マージコミットの件名と本文にしてマージする
 
    ```bash
    gh pr view <PR番号> --json body --jq .body | gh pr merge <PR番号> --merge --subject "<PRのタイトル> (#<PR番号>)" --body-file -
    ```
 
-   - **`fix:` と `feat:` のPRは、マージの前に、説明文をrelease-pleaseが読めるかを確かめる。** 読めないと、そのPRの変更がCHANGELOGとリリースPRから抜ける。次のコマンドが行を出力したら、その行を書き直す。避ける書き方は、末尾の「release-pleaseが読むコミット」節に書いてある
-
-     ```bash
-     gh pr view <PR番号> --json body --jq .body | tr -d '\r' | grep -nE '^[^[:space:]()]+\([^()]*(\(|$)|^(feat|fix|perf|revert)(\(.*\))?!?:|^BREAKING CHANGE:|BREAKING-CHANGE:|^Release-As:'
-     ```
-
-     `BREAKING CHANGE:` の行は、破壊的変更の説明として書いたものなら残してよい
    - **`--admin` / `--no-verify` は使わない** (保護・検証をバイパスしない)
    - **`--delete-branch` は付けない**
-8. マージ後、primary checkout で `git pull origin main` してローカル main を同期する
-9. 作業 worktree を `git worktree remove` で片付ける
+9. マージ後、primary checkout で `git pull origin main` してローカル main を同期する
+10. 作業 worktree を `git worktree remove` で片付ける
 
 ### 文言/コピー変更の自律マージゲート
 
@@ -246,8 +245,8 @@ release-pleaseは、前のリリースのコミットより新しい `main` の�
 **途中のコミットの件名**: `core_commit_standard` の1.2に従う。「マージ実行手順」のコマンドに出力があったら、次のように対処する。
 
 - まだpushしていないコミットは、件名を直す
-- push済みのコミットは書き換えない。PRのタイトルと同じ型が途中のコミットに付いているなら、マージコミットの件名を `--subject "Merge pull request #<PR番号> from <ブランチ>"` にして、途中のコミットだけを読ませる。この形の件名は、release-pleaseが解釈できずに飛ばす。ただし、最後のリリースより前に作ったコミットは読まれないので、リリースPRのCHANGELOGに載ったかを確かめる
-- push済みのコミットにPRのタイトルと違う型が付いているなら、そのPRはマージしない。件名を直したコミットで新しいブランチを作り、PRを出し直す
+- push済みのコミットは書き換えない。混ざった型が全部PRのタイトルの型と同じで、`!`、`BREAKING CHANGE:`、`Release-As:` がどのコミットにも無いなら、マージコミットの件名を `--subject "Merge pull request #<PR番号> from <ブランチ>"` にして、途中のコミットだけを読ませる。この形の件名は、release-pleaseが解釈できずに飛ばす。ただし、最後のリリースより前に作ったコミットは読まれないので、リリースPRのCHANGELOGに載ったかを確かめる
+- それ以外のときは、そのPRはマージしない。件名を直したコミットで新しいブランチを作り、PRを出し直す
 
 **マージコミットの本文** (PRの説明文): 本文の中に解釈できない行が1つでもあると、件名の `fix:` も読まれない。
 
