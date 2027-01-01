@@ -1,0 +1,11 @@
+{
+  "name": "csw-release-please",
+  "private": true,
+  "description": "mainへマージしたPRのタイトルから版とCHANGELOGを作る",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "release-please": "17.6.0"
+  }
+}

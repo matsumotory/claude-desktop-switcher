@@ -23,12 +23,22 @@ jobs:
       # release PR bumps the manifest, so its matching English source is required.
       - name: Require reviewed English release notes before publishing
         run: python3 .github/scripts/release_notes.py --validate-current
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
-        id: release
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          token: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
+          node-version: 24
+      - name: Install release-please
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: .github/release-please
+      # Runs release-please directly instead of release-please-action, which
+      # cannot load a plugin of our own. PRs are merged with merge commits, so
+      # every branch commit stays on main; the plugin makes the version and the
+      # changelog come from the title of each merged PR, not from those commits.
+      - name: Create the release, then create or update the release PR
+        id: release
+        run: node .github/release-please/run.js
+        env:
+          RELEASE_PLEASE_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
 
   # Attach the signed + notarized csw CLI binary to the release, in the same run so
   # it works under GITHUB_TOKEN (a release-event trigger would not fire). Reusable
