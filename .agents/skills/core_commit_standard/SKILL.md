@@ -79,7 +79,7 @@ user onboarding and integrate them into the login screen.
 ```
 
 ## Agent Instructions
-When you are asked to commit changes, ALWAYS reference this skill and follow the format precisely. If committing multiple diverse changes, try to group them logically or use `feat(core)` / `chore(all)` if they span the entire project.
+When you are asked to commit changes, ALWAYS reference this skill and follow the format precisely. Put only changes that one reason explains into one commit, and split changes with different reasons into separate commits, even when they touch the same file. Every commit stays on `main`, so the reason for each change and the order of the fixes can be read later from `git log`.
 
 **CRITICAL RULE FOR THE AGENT (Claude Code):**
 1. All commit subjects and bodies MUST be written in **Japanese (日本語)**, regardless of the prompt language. The `<type>(<scope>)` prefix remains in English.
