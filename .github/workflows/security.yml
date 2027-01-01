@@ -5,6 +5,8 @@ on:
     branches:
       - main
   pull_request:
+    # "edited" covers a change of the base branch, which changes the commits to scan.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
