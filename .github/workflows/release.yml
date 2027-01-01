@@ -14,6 +14,11 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    # One at a time, so that two pushes do not create or update the same release PR
+    # together. A waiting run may be replaced by a newer one, which reads the same PRs.
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
