@@ -46,6 +46,22 @@ Must be one of the following:
 - `docs: USER_GUIDE に環境切替の手順を追記する`(docs のみ → リリースされない)
 - `fix(core): プロファイル名検証で日本語を許可する`(アプリ変更 → リリース対象)
 
+### 1.2 途中のコミットの件名
+
+PRはマージコミットでマージするので、PRの中の途中のコミットも `main` に残る。release-pleaseは、マージコミットと途中のコミットを区別せずに、全部のメッセージを読む。そこで、release-pleaseに読ませる型は、マージコミットの件名になる**PRのタイトル**にだけ付ける。上の1.1で選ぶ型も、PRのタイトルの型である。
+
+| 書く場所 | 件名 | 例 |
+|---|---|---|
+| PRのタイトル (マージコミットの件名) | 1の型のどれか。リリースする変更なら `feat` か `fix` | `fix(core): 起動中の環境の削除を拒否する` |
+| 途中のコミットのうち、アプリの動作を変えるもの | 型を付けず、scopeと要約だけ | `core: 削除の前に起動中かどうかを調べる` |
+| 途中のコミットのうち、それ以外 | `docs` `test` `refactor` `style` `chore` `ci` | `test(core): 起動中の環境を削除する試験を足す` |
+
+- 途中のコミットには、`feat` `fix` `perf` `revert` の型、`!`、`BREAKING CHANGE:`、`Release-As:` を書かない。書くと、CHANGELOGに同じ変更が二重に載るか、途中の `feat` で `fix` のPRがminorに上がるか、途中の `!` でmajorに上がる。PRの中だけで起きて直した不具合も、利用者に届いた不具合の修正としてCHANGELOGに載る
+- コミットが1つだけのPRでは、そのコミットの件名がPRのタイトルの初期値になる。タイトルは、型を付けて書き直す
+- 途中のコミットにだけ `fix` を付け、PRのタイトルに付けない形は採らない。release-pleaseはコミットを日時の新しい順に読み、最後のリリースのコミットで止まる。リリースより前に作ったコミットを、リリースの後にマージすると、そのコミットは読まれず、CHANGELOGから抜ける
+
+マージの前の確かめ方と、混ざっていたときの対処は、`core_pr_merge_checklist` の「release-pleaseが読むコミット」節に書いてある。
+
 ### 2. Scope (Optional but Recommended)
 Indicates the area of the codebase the commit affects. Common scopes in this project:
 - `core`: `csw-core` library (profile / switcher / linker / keychain / platform)
@@ -70,7 +86,7 @@ Indicates the area of the codebase the commit affects. Common scopes in this pro
 - Reference issue tracker IDs if applicable.
 - Note any BREAKING CHANGES here.
 
-## Example
+## Example (PR title and description)
 
 feat(auth): add OAuth login support
 
@@ -83,7 +99,7 @@ When you are asked to commit changes, ALWAYS reference this skill and follow the
 
 **CRITICAL RULE FOR THE AGENT (Claude Code):**
 1. All commit subjects and bodies MUST be written in **Japanese (日本語)**, regardless of the prompt language. The `<type>(<scope>)` prefix remains in English.
-   Example: `feat(core): プロファイル複製コマンドを追加`
+   Example (PR title): `feat(core): プロファイル複製コマンドを追加`. Commits inside the PR follow 1.2, e.g. `core: プロファイルを複製する関数を足す`.
    Commit only when the user asks. End commit messages with the trailer `Co-Authored-By: Claude <noreply@anthropic.com>`.
 2. **Untracked Files Check**: Before committing, ALWAYS ensure you haven't forgotten to stage newly created files (e.g., new workflow files, reports, components). Do not blindly use `git add file1 file2` without considering if you created `file3` during the task. Use `git add .` or explicitly add all relevant new files.
 3. **対話エディタの回避**: Claude Code の Bash ツールは対話的エディタを開けないため、`git merge` や `git commit`（マージコミット等）でエディタが起動するとハングする。以下の対策を**必ず**実施すること：

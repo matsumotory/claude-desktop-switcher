@@ -64,7 +64,7 @@ related_issues: []         # 関連 Issue 番号（任意）
 - 「ドラフトだから commit しない」運用はしない。worktree ローカルにのみ置くと worktree 削除で消失し、別セッション・別 PC・別エージェントから参照不能になる。
 - **plan の commit は必ず実装と同じ feature branch に含め、PR で main にマージする。** PR の diff に plan が含まれることで、人間 + Claude のレビュアーが「なぜこの変更が入ったのか」を追える。
 - **main 直接 push は禁止**（branch protection で物理強制）。`status: in-progress → completed` の事後追記・誤字修正・リンク切れ修正など、軽微な変更も含めて plan へのすべての変更は PR 経由。本スキル自体の更新も同様に PR 経由。
-- plan 単体の軽微 PR でも CI green を待ってマージする。`gh pr merge --squash` のみ。`--admin` / `--no-verify` で CI をスキップして例外を作らない。待ち時間が惜しければ軽微更新を実装 PR にまとめる。
+- plan 単体の軽微 PR でも CI green を待ってマージする。`gh pr merge --merge` のみ (件名と本文の渡し方は `core_pr_merge_checklist`)。`--admin` / `--no-verify` で CI をスキップして例外を作らない。待ち時間が惜しければ軽微更新を実装 PR にまとめる。
 
 ## Plan の必須セクション
 
@@ -124,7 +124,7 @@ PR 本文の冒頭に必ず plan へのリンクを記載する：
 - [ ] 未完了タスクがあれば plan の「実装ステップ」を最新化（次セッションが文脈ゼロから再開できるように）
 - [ ] PR 作成済みなら plan の `pr` フィールドに番号を確定追記
 - [ ] PR 本文に plan へのリンクが貼られていることを確認
-- [ ] CI が green であることを確認してから `gh pr merge --squash` でマージ（自律マージ可）
+- [ ] CI が green であることを確認してから `gh pr merge --merge` でマージ（自律マージ可）
 - [ ] マージ後、primary checkout で `git pull origin main` を実行し、ローカル main を同期
 
 ## アンチパターン

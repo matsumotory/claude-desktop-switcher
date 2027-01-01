@@ -77,5 +77,5 @@ CLI (`crates/cli`, csw-cli) はロジックを `crates/core` に委譲する薄�
 - **大きな作業は静的な手順ではなく Workflow の動的フィードバックループで回す**: 実装 → CI で `cargo build`/`test`/`clippy` → 失敗を解析 → 修正 → 収束、を繰り返す。確認で止めず推奨処理で自走する
 - ロールはサブエージェント (Task/Agent) に割り当ててよい。Architect が指示を書き、Core/Desktop/Documenter/QA を並列または順次に走らせ、結果を Architect が統合する
 - **すべての作業は repo 内 `.claude/worktrees/<name>` の worktree で行う** (`/tmp` 不可)。参照前に `git fetch origin main`、main へ直接 push しない
-- PR レビューは `/code-review`。CI が緑になったら `gh pr merge --squash` で自律マージする (`--admin` / `--no-verify` は使わない、CI を待つ)
+- PR レビューは `/code-review`。CI が緑になったら `gh pr merge --merge` で自律マージする (件名と本文の渡し方は `core_pr_merge_checklist`。`--admin` / `--no-verify` は使わない、CI を待つ)
 - 使うツールは Claude Code の Read / Grep / Glob / Edit / Bash / Task(Agent) / Workflow / Skill
