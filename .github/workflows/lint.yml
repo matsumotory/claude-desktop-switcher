@@ -3,6 +3,8 @@ name: Lint
 # Heavy macOS job: run on PRs only and cancel superseded runs to save minutes.
 on:
   pull_request:
+  # By hand: check a commit that is already on main before it is released.
+  workflow_dispatch:
 
 concurrency:
   group: lint-${{ github.ref }}

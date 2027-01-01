@@ -1,4 +1,5 @@
 {
+  "plugins": ["merged-pull-requests"],
   "packages": {
     ".": {
       "release-type": "simple",

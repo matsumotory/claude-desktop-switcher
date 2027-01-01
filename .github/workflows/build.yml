@@ -1,9 +1,12 @@
 name: Build
 
-# Heavy macOS job: run on PRs only (post-merge re-runs are redundant with
-# branch protection's PR checks) and cancel superseded runs to save minutes.
+# Heavy macOS job: run on PRs only and cancel superseded runs to save minutes. Two PRs
+# that passed on their own are not tested together; the release workflow refuses to
+# release a commit whose content was not checked.
 on:
   pull_request:
+  # By hand: check a commit that is already on main before it is released.
+  workflow_dispatch:
 
 concurrency:
   group: build-${{ github.ref }}

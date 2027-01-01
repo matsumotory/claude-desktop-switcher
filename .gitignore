@@ -68,3 +68,4 @@ keychain_backup.json
 *.pkg
 *.app.zip
 __pycache__/
+/.github/release-please/node_modules/

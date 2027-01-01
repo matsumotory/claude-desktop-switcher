@@ -109,7 +109,7 @@ done
 - ❌ **ハングしているのに force push / branch 切り直しで「直そうとする」**: 原因は GHA runner 側 (macos-latest 混雑 / network stall) で PR コード側ではない。cancel + rerun が正解
 - ❌ **ユーザーに知らせず無限に待つ**: 20 分超えたら自分から「CI が想定より長い、ハングの可能性」と報告する
 - ❌ **`gh run rerun` を cancel 完了前に呼ぶ**: エラーになる。`completed` を待つ
-- ❌ **`--admin` / `--no-verify` でゲートを飛ばしてマージ回避する**: ハング回避を口実に検証を飛ばさない。CI green を待ってから `gh pr merge --squash` (上位ルール参照)
+- ❌ **`--admin` / `--no-verify` でゲートを飛ばしてマージ回避する**: ハング回避を口実に検証を飛ばさない。CI green を待ってから `gh pr merge --merge` (上位ルール参照)
 
 ## 6. 切り分けの目安
 
@@ -127,4 +127,4 @@ done
 
 - 関連スキル: `core_pr_review_cycle` (PR フロー / マージ判定), `modern-rust-workflow` (cargo 検証コマンド全般), `core_bug_fix_protocol` (rerun でも直らない = コード側のとき)
 - 反復の安全装置: 同一の失敗への修正上限・悪化時の revert・未収束時の報告は `core_ai_workflow` の「ループの安全装置」を参照
-- 上位ルール: CI green を待ってから `gh pr merge --squash`、`--admin` / `--no-verify` は使わない。`main` への直接 push 禁止、作業は `.claude/worktrees/<name>` で隔離
+- 上位ルール: CI green を待ってから `gh pr merge --merge` (手順は `core_pr_merge_checklist`)、`--admin` / `--no-verify` は使わない。`main` への直接 push 禁止、作業は `.claude/worktrees/<name>` で隔離
