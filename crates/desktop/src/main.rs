@@ -792,8 +792,7 @@ fn main() {
             let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))
                 .expect("Failed to load tray icon");
             let _tray = TrayIconBuilder::with_id("main_tray")
-                .icon(icon)
-                .icon_as_template(true)
+                .icon_templated(icon)
                 .tooltip("Claude Desktop Switcher")
                 .on_menu_event(|app, event| {
                     let id = event.id.as_ref();
