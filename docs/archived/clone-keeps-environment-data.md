@@ -18,8 +18,6 @@ issue #190 の対応中に、複製 (`ProfileManager::clone_profile`) の 2 つ�
 
 docs は 3 者で不一致だった (USER_GUIDE ja: 構成を引き継ぐ / PRIVACY: フォルダ全体をそのまま写しサインイン済みで始まる / USER_GUIDE_EN: isolated components start empty)。git 履歴に複製の設計記録は無く (`fcb503f` で実装ごと入った)、「安全側に倒した意図的な設計」の根拠は見つからなかった。
 
-ユーザー (matsumotory 2026-09-29) の判断: 推奨案で進める。
-
 ## ゴール
 
 - 複製は「常に分離する項目とプラグインを除き、環境の設定とデータをそのまま写す」。
